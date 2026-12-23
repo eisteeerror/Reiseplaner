@@ -1,0 +1,84 @@
+REISEPLANER: SO GEHT'S
+======================
+
+Der Reiseplaner sucht Zug, Fernbus und Flug und zeigt, wo das Deutschlandticket Geld spart.
+Er läuft auf deinem Windows-PC und öffnet sich im Browser. Er kostet nichts.
+
+
+1. Auspacken
+------------
+Rechtsklick auf die ZIP-Datei, dann "Alle extrahieren". Nicht direkt aus der ZIP heraus starten.
+Den Ordner "Reiseplaner" kannst du hinlegen, wo du willst, zum Beispiel auf den Desktop.
+
+
+2. Starten
+----------
+Doppelklick auf "▶ REISEPLANER STARTEN.bat".
+Ein schwarzes Fenster geht auf und kurz danach der Reiseplaner im Browser.
+Lass das schwarze Fenster offen, solange du suchst. Zum Beenden schließt du es einfach.
+
+Windows warnt beim ersten Mal ("Der Computer wurde durch Windows geschützt"), weil das Programm
+keine teure Signatur hat. Klick auf "Weitere Informationen" und dann auf "Trotzdem ausführen".
+Blockiert Windows das Programm ganz, frag die Person, von der du den Reiseplaner hast.
+
+
+3. Einrichten (beim ersten Start, dauert eine Minute)
+-----------------------------------------------------
+- Wo du meistens losfährst. Mit "Meinen Standort verwenden" sucht der Reiseplaner den nächsten Bahnhof.
+  Dein Standort wird dafür nur einmal abgefragt und nicht gespeichert.
+- Ob du ein Deutschlandticket hast.
+- Deine E-Mail-Adresse für den Fahrplandienst Transitous. Das verlangt Transitous, damit sie dich bei
+  Problemen erreichen. Die Adresse geht bei jeder Fahrplansuche an Transitous und sonst an niemanden.
+
+Alles lässt sich später unter "Einstellungen" ändern.
+
+
+4. Freiwillig: mehr Suchquellen
+-------------------------------
+Unter "Einstellungen" und dann "Zugänge" kannst du zwei kostenlose Schlüssel eintragen:
+- SerpApi: Flüge von Google Flights und Unterkünfte. 250 Suchen im Monat kostenlos (serpapi.com).
+- Travelpayouts: Hinweis, an welchen Tagen Flüge billiger sind (travelpayouts.com).
+Ohne die Schlüssel findest du trotzdem Züge, Fernbusse und Flüge.
+Jeder braucht seine eigenen Schlüssel. Sie bleiben in der Datei ".env" in deinem Ordner.
+
+
+5. Bahnpreise
+-------------
+Die Deutsche Bahn gibt ihre Preise nicht für andere Programme heraus. Der Reiseplaner zeigt deshalb eine
+Schätzung und einen Link zu bahn.de. Den echten Preis kannst du so hinzufügen:
+
+a) Von Hand: Preis auf bahn.de ansehen und bei der Verbindung unter "Preis von bahn.de eintragen" eingeben.
+
+b) Mit dem Browser-Helfer (Chrome oder Edge): Er liest die Preise mit, wenn du selbst auf bahn.de suchst.
+   Einrichten:
+   1. Im Browser die Adresse chrome://extensions öffnen (bei Edge: edge://extensions).
+   2. Oben rechts den "Entwicklermodus" einschalten.
+   3. Auf "Entpackte Erweiterung laden" klicken und den Ordner "browser-helfer" auswählen.
+   Wichtig: Die Nutzungsbedingungen von bahn.de verbieten Programme, die Inhalte automatisch auslesen.
+   Der Helfer klickt und sucht nichts selbst, er liest nur mit. Trotzdem ist das eine rechtliche Grauzone,
+   und bahn.de kann dich zeitweise sperren. Benutze ihn nicht, während du in deinem DB-Konto angemeldet bist.
+   Du musst ihn nicht verwenden.
+
+
+6. Auf dem Handy bedienen (freiwillig)
+---------------------------------------
+Oben rechts auf "Aufs Handy" klicken und den Schalter einschalten. Dann den QR-Code
+mit der Handykamera scannen. Handy und PC müssen im selben WLAN sein, und der Reiseplaner muss am PC laufen.
+Windows fragt beim ersten Mal nach der Firewall: "Private Netzwerke" erlauben, "Öffentliche" nicht.
+Ohne den Code aus dem QR-Code kommt kein anderes Gerät hinein, und aus dem Internet ist nichts erreichbar.
+Schlüssel und Kontaktangabe sind vom Handy aus nicht sichtbar. "Mein Standort" geht auf dem Handy nicht.
+
+
+7. Deine Daten
+--------------
+Alles bleibt in deinem Ordner "Reiseplaner": Einstellungen in "reise.config.json", Schlüssel in ".env", Handy-Zugang in "handy.json",
+Zwischenspeicher im Ordner ".cache". Der Reiseplaner schickt nichts an die Person, von der du ihn hast.
+Zum Löschen den Ordner einfach löschen.
+
+
+Daten und Fotos
+---------------
+Fahrpläne: Transitous (transitous.org). Bahnhöfe: db-hafas-stations (CC BY 4.0).
+Flughäfen: OurAirports (gemeinfrei) und OpenFlights (ODbL). Karte: Natural Earth (gemeinfrei).
+Richtpreise Frankreich: SNCF Open Data, Tarifs TGV INOUI/OUIGO und Tarifs Intercités (ODbL).
+Die Fotos und ihre Urheber stehen unten auf der Startseite des Reiseplaners.

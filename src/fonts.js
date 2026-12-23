@@ -1,0 +1,2 @@
+// Lokal ausgelieferte Schriften (SIL OFL, s. web/fonts/OFL-*.txt). Keine Google-Fonts-Anfragen.
+export const FONTS = ['barlow-condensed-latin-500-normal.woff2', 'barlow-condensed-latin-600-normal.woff2', 'barlow-condensed-latin-700-normal.woff2', 'barlow-latin-400-normal.woff2', 'barlow-latin-500-normal.woff2', 'barlow-latin-600-normal.woff2', 'barlow-latin-700-normal.woff2', 'limelight-latin-400-normal.woff2', 'limelight-latin-ext-400-normal.woff2'];

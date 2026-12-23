@@ -1,0 +1,28 @@
+{
+  "name": "reiseplaner",
+  "version": "0.1.0",
+  "description": "Multimodaler Reisevergleich (Bahn, Flixbus, Flug) mit Deutschlandticket-Split",
+  "type": "module",
+  "bin": {
+    "reise": "src/cli.js"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "demo": "node src/demo-server.js",
+    "plan": "node src/cli.js plan",
+    "ask": "node src/cli.js ask",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "db-vendo-client": "^6.11.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "postject": "^1.0.0-alpha.6"
+  }
+}

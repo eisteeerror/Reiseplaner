@@ -1,0 +1,15 @@
+{
+  "origin": "Hagen Hbf",
+  "deutschlandticket": true,
+  "bahncard": null,
+  "modes": ["rail", "bus", "flight"],
+  "mode": "balanced",
+  "valueOfTime": 12,
+  "maxDurationHours": 8,
+  "maxPrice": 50,
+  "originRadiusKm": 80,
+  "destRadiusKm": 90,
+  "extraOriginHubs": ["Köln Hbf"],
+  "transferBufferMin": 10,
+  "airportBufferMin": 90
+}
