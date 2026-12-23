@@ -3,7 +3,7 @@ import {fmtTime, fmtDate, fmtDur} from './util.js';
 const KIND = {'bahn': 'Bahn direkt', 'bahn-split': 'Bahn + D-Ticket', 'dticket': 'Nur D-Ticket', 'flix': 'Flixbus', 'flixtrain': 'FlixTrain', 'flug': 'Flug', 'nacht': 'Nachtzug', 'grenze': 'D-Ticket bis zur Grenze'};
 const MODE_ICON = {walk: '🚶', bus: '🚌', flight: '✈️', nationalExpress: '🚄', national: '🚆', regionalExpress: '🚆', regional: '🚆', suburban: '🚈', subway: '🚇', tram: '🚋'};
 
-/** Fasst die Abschnitte nach Ticket zusammen: "Mit D-Ticket Hagen → Köln", "ICE-Ticket Köln → Augsburg kaufen (29,99 €)". */
+/** Fasst die Abschnitte nach Ticket zusammen: "Mit D-Ticket Essen → Köln", "ICE-Ticket Köln → Augsburg kaufen (29,99 €)". */
 export function instructions(o) {
 	const groups = [];
 	for (const s of o.segments.filter(s => s.mode !== 'walk')) {

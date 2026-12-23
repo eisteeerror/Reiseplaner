@@ -18,7 +18,7 @@ test('Langer Zeitraum: Woche für Woche, bester Termin je Woche, Fehler hält an
 	const h = new Date(); h.setUTCDate(h.getUTCDate() + 10); const von = h.toISOString().slice(0, 10);
 	h.setUTCDate(h.getUTCDate() + 60); const bis = h.toISOString().slice(0, 10);
 	fehlerAb = 4;
-	const s = await J.jahresStart({origin: 'Dortmund', destination: 'Medellín', von, bis, nMin: 14, nMax: 14, contact: 'test@example.org'});
+	const s = await J.jahresStart({origin: 'Duisburg', destination: 'Bangkok', von, bis, nMin: 14, nMax: 14, contact: 'test@example.org'});
 	assert.equal(s.status, 'laeuft');
 	for (let i = 0; i < 50 && J.jahresStatus().laeuft; i++) await new Promise(r => setTimeout(r, 20));
 	let st = J.jahresStatus();

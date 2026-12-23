@@ -1,5 +1,5 @@
 {
-  "origin": "Hagen Hbf",
+  "origin": "Essen Hbf",
   "deutschlandticket": true,
   "bahncard": null,
   "modes": ["rail", "bus", "flight"],

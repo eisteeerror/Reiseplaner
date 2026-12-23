@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Aufruf (alle Optionen: node src/cli.js --help):
-//   node src/cli.js plan --from <Ort> --to <Ort> --days 2026-12-27,2026-12-28 [--max-hours 8] [--max-price 50]
-//   node src/cli.js ask "Am 27. oder 28. von Hagen nach München, max 8 Stunden, höchstens 50 Euro"
+//   node src/cli.js plan --from <Ort> --to <Ort> --days 2027-05-14,2027-05-15 [--max-hours 8] [--max-price 50]
+//   node src/cli.js ask "Am 14. oder 15. Mai von Essen nach München, max 8 Stunden, höchstens 50 Euro"
 import './env.js';
 import {parseArgs} from 'node:util';
 import {writeFileSync} from 'node:fs';
@@ -41,7 +41,7 @@ async function main() {
 	} else if (cmd === 'ask') {
 		const {parseRequest} = await import('./ai.js');
 		const text = positionals.join(' ');
-		if (!text) throw new Error('Bitte einen Wunsch angeben, z. B. ask "morgen von Hagen nach München, max 50 €"');
+		if (!text) throw new Error('Bitte einen Wunsch angeben, z. B. ask "morgen von Essen nach München, max 50 €"');
 		const parsed = Object.fromEntries(Object.entries(await parseRequest(text)).filter(([, v]) => v != null));
 		console.error('Verstanden:', JSON.stringify(parsed));
 		await run({...base, ...parsed, ...cli}, text); // Kommandozeile gewinnt immer

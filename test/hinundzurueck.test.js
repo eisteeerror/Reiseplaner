@@ -23,7 +23,7 @@ test('Hin und zurück: Google-Treffer kommt dazu, Gepäck wird an beide Quellen 
 		travelpayouts: {travelpayoutsEnabled: () => false},
 	});
 	try {
-		const res = await plan({origin: 'Dortmund', destination: 'Medellín', days: [], modes: ['flight'], roundTrip: true, rtFrom: '2027-03-13', rtTo: '2027-03-13', rtNightsMin: 13, rtNightsMax: 15, baggage: 'hand', contact: 'test'});
+		const res = await plan({origin: 'Duisburg', destination: 'Bangkok', days: [], modes: ['flight'], roundTrip: true, rtFrom: '2027-03-13', rtTo: '2027-03-13', rtNightsMin: 13, rtNightsMax: 15, baggage: 'hand', contact: 'test'});
 		assert.equal(gesehen.kiwi, 'hand');
 		assert.deepEqual(gesehen.google, ['2027-03-13', '2027-03-27', 'hand']);
 		const preise = res.options.map(o => o.price).sort((a, b) => a - b);

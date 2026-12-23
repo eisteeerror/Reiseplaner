@@ -1,5 +1,5 @@
 // Weltweite Flughäfen mit Linienverkehr (Daten: OurAirports, gemeinfrei; Stand 21.12.2026, nur große/mittlere Flughäfen mit IATA-Code).
-// Damit kann der Planer Ziele wie Medellín auflösen und Abflughäfen auch jenseits der Grenze (Brüssel, Eindhoven …) finden.
+// Damit kann der Planer Ziele wie Bangkok auflösen und Abflughäfen auch jenseits der Grenze (Brüssel, Eindhoven …) finden.
 import RAW from './data/airports.json' with {type: 'json'};
 import {haversineKm} from './util.js';
 

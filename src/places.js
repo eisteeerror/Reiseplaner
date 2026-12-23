@@ -138,7 +138,7 @@ export function vorschlaege(text, max = 8) {
 		const max = tippErlaubt(u);
 		if (!out.length && max) for (const c of alle) if (tippAbstand(u, umschrift(c.n), max) <= max) add(c);
 	}
-	// Ziele mit Flughafen weltweit (z. B. Medellín, Bangkok), wenn es keine Bahnstadt dieses Namens gibt
+	// Ziele mit Flughafen weltweit (z. B. Bangkok, Bangkok), wenn es keine Bahnstadt dieses Namens gibt
 	if (out.length < max && q.length >= 3) {
 		const gesehen = new Set(out.map(o => norm(o.stadt)));
 		// Deutsche Namen von Flugzielen (Athen, Mallorca, Kreta): über die Flughafen-Aliase

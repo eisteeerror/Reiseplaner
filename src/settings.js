@@ -27,7 +27,7 @@ export const SETTINGS = [
 	['rtBis', 'return-until', 'string', null, 'Hin und zurück: spätester Rückflug bzw. fester Rückflugtag (YYYY-MM-DD), für die Oberfläche', 'Reise'],
 	['rtRueckVon', 'return-earliest', 'string', null, 'Hin und zurück: Rückflug frühestens an diesem Tag (YYYY-MM-DD)', 'Reise'],
 	['rtRueckBis', 'return-latest', 'string', null, 'Hin und zurück: Rückflug spätestens an diesem Tag (YYYY-MM-DD)', 'Reise'],
-	['rtReturnFrom', 'return-from', 'string', null, 'Hin und zurück: Rückflug von einem anderen Ort (leer = vom Ziel), z. B. hin nach Medellín, zurück ab Bogotá', 'Reise'],
+	['rtReturnFrom', 'return-from', 'string', null, 'Hin und zurück: Rückflug von einem anderen Ort (leer = vom Ziel), z. B. hin nach Bangkok, zurück ab Bogotá', 'Reise'],
 	['rtEinzel', 'split-tickets', 'boolean', true, 'Hin und zurück: auch zwei einzelne Flüge kombinieren (oft billiger, Rückflug darf an einem anderen Flughafen landen)', 'Reise'],
 	['rtMonth', 'month', 'string', null, 'Hin und zurück: Abflug irgendwann in diesem Monat (YYYY-MM) statt an festen Tagen', 'Reise'],
 
@@ -57,7 +57,7 @@ export const SETTINGS = [
 	['destRadiusKm', 'dest-radius', 'number', 90, 'Umkreis für andere Ausstiegsbahnhöfe (km)', 'Umsteige-Suche'],
 	['maxOriginHubs', 'max-origin-hubs', 'number', 3, 'Wie viele Einstiegsbahnhöfe automatisch prüfen', 'Umsteige-Suche'],
 	['maxDestHubs', 'max-dest-hubs', 'number', 2, 'Wie viele Ausstiegsbahnhöfe automatisch prüfen', 'Umsteige-Suche'],
-	['extraOriginHubs', 'via-start', 'list', [], 'Diese Einstiegsbahnhöfe immer prüfen, z. B. "Köln Hbf,Hagen Hbf"', 'Umsteige-Suche'],
+	['extraOriginHubs', 'via-start', 'list', [], 'Diese Einstiegsbahnhöfe immer prüfen, z. B. "Köln Hbf,Essen Hbf"', 'Umsteige-Suche'],
 	['extraDestHubs', 'via-end', 'list', [], 'Diese Ausstiegsbahnhöfe immer prüfen, z. B. "Augsburg Hbf"', 'Umsteige-Suche'],
 	['perPair', 'per-pair', 'number', 3, 'Günstigste Fernzug-Angebote je Bahnhofspaar', 'Umsteige-Suche'],
 	['transferBufferMin', 'transfer-buffer', 'number', 8, 'Umstiegspuffer zwischen getrennten Tickets (min)', 'Umsteige-Suche'],

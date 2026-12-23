@@ -2650,7 +2650,7 @@ const EINST = {
 		destRadiusKm: {titel: 'Umkreis für Ausstiege', hilfe: 'Bahnhöfe so weit vor dem Ziel, ab denen du mit dem D-Ticket weiterfährst.', art: 'schieber', min: 0, max: 200, schritt: 5, einheit: 'km'},
 		maxOriginHubs: {titel: 'Einstiegsbahnhöfe prüfen', hilfe: 'Mehr Bahnhöfe finden mehr Tricks, die Suche dauert aber länger.', art: 'zahl', min: 0, max: 8, einheit: ''},
 		maxDestHubs: {titel: 'Ausstiegsbahnhöfe prüfen', art: 'zahl', min: 0, max: 8, einheit: ''},
-		extraOriginHubs: {titel: 'Diese Einstiege immer prüfen', hilfe: 'Zum Beispiel Köln Hbf oder Hagen Hbf.', art: 'orte'},
+		extraOriginHubs: {titel: 'Diese Einstiege immer prüfen', hilfe: 'Zum Beispiel Köln Hbf oder Essen Hbf.', art: 'orte'},
 		extraDestHubs: {titel: 'Diese Ausstiege immer prüfen', hilfe: 'Zum Beispiel Augsburg Hbf.', art: 'orte'},
 		sichererUmstiegMin: {titel: 'Frühere Zubringer-Fahrt vorschlagen unter', hilfe: 'Ist der Umstieg vom D-Ticket-Zubringer zum Fernzug kürzer, zeigt die Verbindung „Sicherer: früher losfahren“.', art: 'zahl', min: 0, max: 60, schritt: 5, einheit: 'min'},
 		transferBufferMin: {titel: 'Puffer zwischen getrennten Tickets', hilfe: 'Verpasst du wegen des Zubringers den Fernzug, gilt das Ticket nicht automatisch weiter.', art: 'zahl', min: 0, max: 60, einheit: 'min'},
@@ -3991,7 +3991,7 @@ function startseite() {
 	document.body.classList.remove('ergebnis');
 	const t = (h, m) => `2026-01-01T${h}:${m}:00+01:00`;
 	const beispiel = {dep: t('06', '40'), arr: t('13', '05'), segments: [
-		{mode: 'regional', line: 'RE 7', from: 'Hagen Hbf', to: 'Köln Hbf', dep: t('06', '40'), arr: t('07', '55'), ticket: 'D-Ticket'},
+		{mode: 'regional', line: 'RE 7', from: 'Essen Hbf', to: 'Köln Hbf', dep: t('06', '40'), arr: t('07', '55'), ticket: 'D-Ticket'},
 		{mode: 'nationalExpress', line: 'ICE 527', from: 'Köln Hbf', to: 'Augsburg Hbf', dep: t('08', '10'), arr: t('12', '10'), ticket: 'DB-Ticket'},
 		{mode: 'regional', line: 'RE 9', from: 'Augsburg Hbf', to: 'München Hbf', dep: t('12', '25'), arr: t('13', '05'), ticket: 'D-Ticket'}]};
 	const abschnitt = (farbe, strecke, text) => el('div', {}, el('b', {}, el('i', {style: `background:var(--${farbe})`}), strecke), text);
@@ -4000,7 +4000,7 @@ function startseite() {
 			el('p', {}, 'Der Reiseplaner sucht Bahnhöfe, an denen du in den Fernzug einsteigst, und vergleicht deren Preise mit dem direkten Ticket. Fernbusse und Flüge kommen dazu.'),
 			el('p', {}, 'Eine Suche dauert meist ein bis drei Minuten, eine Wiederholung geht schneller.')),
 		el('div', {class: 'beispiel'}, band(beispiel), el('div', {class: 'beispiel-text'},
-			abschnitt('dt', 'Hagen bis Köln', 'Regionalzug mit Deutschlandticket'),
+			abschnitt('dt', 'Essen bis Köln', 'Regionalzug mit Deutschlandticket'),
 			abschnitt('kauf', 'Köln bis Augsburg', 'Nur dieses ICE-Ticket kaufst du'),
 			abschnitt('dt', 'Augsburg bis München', 'Wieder mit Deutschlandticket'))));
 	const nah = BILDER.filter(b => b.name && b.dt), fern = BILDER.filter(b => b.name && !b.dt);

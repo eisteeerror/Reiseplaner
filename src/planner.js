@@ -43,7 +43,7 @@ function anzeigeName(eingabe, daten) {
 async function resolvePlace(name, p = {}) {
 	const local = findStationByName(name);
 	if (local) return {id: local.id, name: local.name, lat: local.lat, lon: local.lon};
-	// Fernziele (Medellín, Bangkok …) über die Flughafendaten: Transitous kennt dort keine Fahrpläne
+	// Fernziele (Bangkok, Bangkok …) über die Flughafendaten: Transitous kennt dort keine Fahrpläne
 	const fa = findAirportCity(name);
 	if (fa && haversineKm(MITTE_DE, fa) > 1200) return {id: 'apt:' + fa.iatas[0], name: anzeigeName(name, fa.name), lat: fa.lat, lon: fa.lon, airport: true, iatas: fa.iatas, country: fa.country};
 	if (p.scheduleSource !== 'db') {

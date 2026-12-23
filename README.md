@@ -2,7 +2,7 @@
 
 Vergleicht Verbindungen von A nach B über alle Verkehrsmittel und rechnet dein **Deutschlandticket** mit ein.
 Der Kern ist der **Split**: Bis zu einem anderen Bahnhof fährst du mit dem D-Ticket im Nahverkehr, kaufst nur
-dort ein Fernverkehrsticket (z. B. Köln → Augsburg statt Dortmund → München) und fährst den Rest wieder mit D-Ticket.
+dort ein Fernverkehrsticket (z. B. Köln → Augsburg statt Duisburg → München) und fährst den Rest wieder mit D-Ticket.
 
 ## Schnellstart unter Windows
 
@@ -53,7 +53,7 @@ weil die Nutzungsbedingungen von bahn.de automatisches Auslesen verbieten. Hinwe
 ## Wie es sucht
 
 1. **Kandidaten-Bahnhöfe**: ICE-Bahnhöfe im Umkreis von Start (80 km) und Ziel (90 km), plus alle Halte der
-   Fernzüge auf der Direktroute (so werden z. B. Hagen, Köln oder Augsburg automatisch gefunden).
+   Fernzüge auf der Direktroute (so werden z. B. Essen, Köln oder Augsburg automatisch gefunden).
 2. **Für jedes Paar** Einstieg × Ausstieg: Tagesbestpreis der DB (Sparpreise über den ganzen Tag).
    Alles, was nicht günstiger als das direkte Ticket ist, wird verworfen.
 3. **Zubringer und Abbringer** werden mit „nur Deutschlandticket-Verbindungen“ gesucht und zeitlich passend angehängt
@@ -75,26 +75,26 @@ npm install
 
 ```bash
 # Von deinem Standort, max. 8 h unterwegs, max. 50 €: zeigt ALLE passenden Verbindungen
-node src/cli.js plan --from Hagen --to München --days 2026-12-27,2026-12-28 --max-hours 8 --max-price 50
+node src/cli.js plan --from Essen --to München --days 2027-05-14,2027-05-15 --max-hours 8 --max-price 50
 
 # Zeit egal, nur so günstig wie möglich
-node src/cli.js plan --from Dortmund --to München --days 2026-12-27,2026-12-28 --mode cheapest
+node src/cli.js plan --from Duisburg --to München --days 2027-05-14,2027-05-15 --mode cheapest
 
 # Ausgewogen, eine Stunde ist dir 15 € wert, Ankunft bis 20 Uhr
-node src/cli.js plan --from Dortmund --to München --days 2026-12-27 --mode balanced --value-of-time 15 --latest-arrival 20:00
+node src/cli.js plan --from Duisburg --to München --days 2027-05-14 --mode balanced --value-of-time 15 --latest-arrival 20:00
 
 # Nur Bahn, mit BahnCard 25, Ergebnis zusätzlich als JSON
-node src/cli.js plan --from Dortmund --to München --days 2026-12-27 --modes rail --bahncard bc25 --json ergebnis.json
+node src/cli.js plan --from Duisburg --to München --days 2027-05-14 --modes rail --bahncard bc25 --json ergebnis.json
 
 # Mit KI: Anfrage in Alltagssprache, Claude versteht sie und erklärt die besten Optionen
-node src/cli.js ask "Ich bin in Hagen und will am 27. oder 28. nach München, max 8 Stunden und höchstens 50 Euro"
+node src/cli.js ask "Ich bin in Essen und will am 14. oder 15. Mai nach München, max 8 Stunden und höchstens 50 Euro"
 ```
 
 Jede Option kommt mit einer Anleitung, z. B.:
 
 ```
- 1. ★   29.99 €    6:25 h  So., 27.12. 06:40 → 13:05  2x um  [Bahn + D-Ticket]
-        1) Mit Deutschlandticket: Hagen Hbf → Köln Hbf (06:40–07:55, RE 7)
+ 1. ★   29.99 €    6:25 h  Fr., 14.05. 06:40 → 13:05  2x um  [Bahn + D-Ticket]
+        1) Mit Deutschlandticket: Essen Hbf → Köln Hbf (06:40–07:55, RE 7)
         2) DB-Ticket kaufen: Köln Hbf → Augsburg Hbf für 29,99 € (08:10–12:10, ICE 527)
         3) Mit Deutschlandticket: Augsburg Hbf → München Hbf (12:25–13:05, RE 9)
 ```
