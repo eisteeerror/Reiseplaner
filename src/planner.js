@@ -43,7 +43,7 @@ function anzeigeName(eingabe, daten) {
 async function resolvePlace(name, p = {}) {
 	const local = findStationByName(name);
 	if (local) return {id: local.id, name: local.name, lat: local.lat, lon: local.lon};
-	// Fernziele (Bangkok, Bangkok …) über die Flughafendaten: Transitous kennt dort keine Fahrpläne
+	// Fernziele (Bangkok, Lima …) über die Flughafendaten: Transitous kennt dort keine Fahrpläne
 	const fa = findAirportCity(name);
 	if (fa && haversineKm(MITTE_DE, fa) > 1200) return {id: 'apt:' + fa.iatas[0], name: anzeigeName(name, fa.name), lat: fa.lat, lon: fa.lon, airport: true, iatas: fa.iatas, country: fa.country};
 	if (p.scheduleSource !== 'db') {
@@ -1232,7 +1232,7 @@ async function planStopover(O, D, day, p, out, from, to, start) {
 
 /**
  * Hauptfunktion.
- * @param {object} q {origin, destination, days: ['2026-12-27', ...], ...Optionen aus DEFAULTS}
+ * @param {object} q {origin, destination, days: ['2027-05-14', ...], ...Optionen aus DEFAULTS}
  */
 /** Preiskalender: billigster Flug je Tag eines Monats, über alle Flughäfen im Umkreis.
  *  Quellen kostenlos: Kiwi (live, wochenweise abgefragt) und der Aviasales-Zwischenspeicher (Travelpayouts). */

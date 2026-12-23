@@ -1,6 +1,6 @@
 // Fertige Links zum Buchen bzw. Preis-Nachschauen.
 const berlinIso = (d) => {
-	const s = new Date(d).toLocaleString('sv-SE', {timeZone: 'Europe/Berlin'}); // "2026-12-27 08:10:00"
+	const s = new Date(d).toLocaleString('sv-SE', {timeZone: 'Europe/Berlin'}); // "2027-05-14 08:10:00"
 	return s.replace(' ', 'T');
 };
 const lid = (st) => `A=1@O=${st.name}@L=${st.id}@`;

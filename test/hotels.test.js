@@ -40,7 +40,7 @@ beforeEach(() => {
 });
 
 test('Suche: Hotels, Hostels, Ferienwohnungen mit Preis pro Nacht und gesamt', async () => {
-	const r = await searchStays({place: 'München', checkIn: '2026-12-27', checkOut: '2026-12-29', near: MUC});
+	const r = await searchStays({place: 'München', checkIn: '2027-05-14', checkOut: '2027-05-16', near: MUC});
 	assert.equal(r.searches, 2); // Hotels + Ferienwohnungen
 	assert.equal(r.nights, 2);
 	assert.deepEqual(r.stays.map(s => s.name), ['Wombats City Hostel', 'Ferienwohnung Isar', 'Hotel Fern', 'Hotel Sonne']);
@@ -61,7 +61,7 @@ test('Suche: Hotels, Hostels, Ferienwohnungen mit Preis pro Nacht und gesamt', a
 });
 
 test('Zwischenspeicher: gleiche Suche kostet kein zweites Mal, Zähler läuft mit', async () => {
-	const q = {place: 'München', checkIn: '2026-12-27', checkOut: '2026-12-29', kinds: ['hotel', 'hostel']};
+	const q = {place: 'München', checkIn: '2027-05-14', checkOut: '2027-05-16', kinds: ['hotel', 'hostel']};
 	await searchStays(q);
 	const again = await searchStays({...q, minRating: 4, maxPricePerNight: 50}); // andere Filter -> trotzdem Cache
 	assert.equal(calls.length, 1);
@@ -74,10 +74,10 @@ test('Zwischenspeicher: gleiche Suche kostet kein zweites Mal, Zähler läuft mi
 test('Zähler ist mit der Flugsuche geteilt und das Monatslimit greift', async () => {
 	const usage = join(dir, 'serpapi-usage.json');
 	writeFileSync(usage, JSON.stringify({month: new Date().toISOString().slice(0, 7), count: 199}));
-	await hotelSearch({q: 'A', check_in_date: '2026-12-27', check_out_date: '2026-12-28'});
+	await hotelSearch({q: 'A', check_in_date: '2027-05-14', check_out_date: '2027-05-15'});
 	assert.equal(JSON.parse(readFileSync(usage, 'utf8')).count, 200);
-	await assert.rejects(hotelSearch({q: 'B', check_in_date: '2026-12-27', check_out_date: '2026-12-28'}), /Monatslimit/);
-	const r = await searchStays({place: 'C', checkIn: '2026-12-27', checkOut: '2026-12-28', kinds: ['hotel']});
+	await assert.rejects(hotelSearch({q: 'B', check_in_date: '2027-05-14', check_out_date: '2027-05-15'}), /Monatslimit/);
+	const r = await searchStays({place: 'C', checkIn: '2027-05-14', checkOut: '2027-05-15', kinds: ['hotel']});
 	assert.equal(r.stays.length, 0);
 	assert.match(r.errors[0], /Monatslimit/);
 });
@@ -115,9 +115,9 @@ const opt = (price, dep, arr, durationMin) => ({price, dep, arr, durationMin, da
 test('Gesamtpreis = Hinfahrt + Rückfahrt + Nächte + Nahverkehr, sortiert nach Gesamtkosten', () => {
 	const stays = HOTELS.properties.map(p => normalizeStay(p, {nights: 2})).filter(s => s.priceTotal != null);
 	const pk = combineTrip({
-		outbound: [opt(39.9, '2026-12-27T08:00:00+01:00', '2026-12-27T13:00:00+01:00', 300), opt(null, '2026-12-27T07:00:00+01:00', '2026-12-27T11:00:00+01:00', 240)],
-		back: [opt(29.9, '2026-12-29T10:00:00+01:00', '2026-12-29T15:00:00+01:00', 300)],
-		stays, arrival: MUC, checkIn: '2026-12-27', checkOut: '2026-12-29', adults: 1,
+		outbound: [opt(39.9, '2027-05-14T08:00:00+01:00', '2027-05-14T13:00:00+01:00', 300), opt(null, '2027-05-14T07:00:00+01:00', '2027-05-14T11:00:00+01:00', 240)],
+		back: [opt(29.9, '2027-05-16T10:00:00+01:00', '2027-05-16T15:00:00+01:00', 300)],
+		stays, arrival: MUC, checkIn: '2027-05-14', checkOut: '2027-05-16', adults: 1,
 	}, {mode: 'cheapest', local: {deutschlandticket: false, localFare: 3}});
 	assert.equal(pk[0].stay.name, 'Wombats City Hostel');
 	assert.deepEqual(pk[0].parts, {outbound: 39.9, back: 29.9, stay: 70, local: 0});
@@ -131,14 +131,14 @@ test('Gesamtpreis = Hinfahrt + Rückfahrt + Nächte + Nahverkehr, sortiert nach 
 
 test('Fehlender Reisepreis -> Gesamtpreis offen, landet hinten; zwei Personen', () => {
 	const stays = [normalizeStay(prop('Hotel Sonne', 89, 178), {nights: 2})];
-	const pk = combineTrip({outbound: [opt(null, '2026-12-27T08:00:00+01:00', '2026-12-28T01:00:00+01:00', 1020)], back: null, stays, arrival: MUC, checkIn: '2026-12-27', checkOut: '2026-12-29'});
+	const pk = combineTrip({outbound: [opt(null, '2027-05-14T08:00:00+01:00', '2027-05-15T01:00:00+01:00', 1020)], back: null, stays, arrival: MUC, checkIn: '2027-05-14', checkOut: '2027-05-16'});
 	assert.equal(pk[0].total, null);
 	assert.ok(pk[0].notes.includes('Preis der Anreise prüfen'));
 	assert.ok(pk[0].notes.includes('Anreise kommt erst nach dem Anreisetag an'));
-	const two = combineTrip({outbound: [opt(20, '2026-12-27T08:00:00+01:00', '2026-12-27T12:00:00+01:00', 240)], stays, arrival: MUC, checkIn: '2026-12-27', checkOut: '2026-12-29', adults: 2});
+	const two = combineTrip({outbound: [opt(20, '2027-05-14T08:00:00+01:00', '2027-05-14T12:00:00+01:00', 240)], stays, arrival: MUC, checkIn: '2027-05-14', checkOut: '2027-05-16', adults: 2});
 	assert.equal(two[0].total, 40 + 178);
 	assert.equal(two[0].perPerson, 109);
-	assert.equal(combineTrip({outbound: [opt(20, '2026-12-27T08:00:00+01:00', '2026-12-27T12:00:00+01:00', 240)], stays, arrival: MUC}, {maxTotal: 100}).length, 0);
+	assert.equal(combineTrip({outbound: [opt(20, '2027-05-14T08:00:00+01:00', '2027-05-14T12:00:00+01:00', 240)], stays, arrival: MUC}, {maxTotal: 100}).length, 0);
 });
 
 test('Zeiträume erzeugen und ausdünnen', () => {

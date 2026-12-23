@@ -64,7 +64,7 @@ function prune() {
 
 const EVA = /^\d{6,9}$/;
 const isTime = (s) => typeof s === 'string' && !Number.isNaN(Date.parse(s));
-// bahn.de liefert Ortszeit ohne Zeitzone ("2026-12-27T09:06:00") -> als deutsche Zeit lesen, egal wo der PC steht
+// bahn.de liefert Ortszeit ohne Zeitzone ("2027-05-14T09:06:00") -> als deutsche Zeit lesen, egal wo der PC steht
 const toIso = (s) => /[zZ]|[+-]\d\d:?\d\d$/.test(s) ? new Date(s).toISOString() : berlinLocal(s).toISOString();
 
 const BC = ['bc25', 'bc50', 'bc100'];

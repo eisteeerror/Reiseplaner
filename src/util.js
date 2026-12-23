@@ -11,13 +11,13 @@ export function berlinOffset(date) {
 	return off === 'GMT' ? '+00:00' : off.replace('GMT', '');
 }
 
-/** "2026-12-27" + "06:30" (Berliner Ortszeit) -> Date */
+/** "2027-05-14" + "06:30" (Berliner Ortszeit) -> Date */
 export function berlinDate(day, time = '00:00') {
 	const guess = new Date(`${day}T${time}:00Z`);
 	return new Date(`${day}T${time}:00${berlinOffset(guess)}`);
 }
 
-/** "2026-12-27 07:05" (Ortszeit, z. B. von Google Flights) -> Date */
+/** "2027-05-14 07:05" (Ortszeit, z. B. von Google Flights) -> Date */
 export function berlinLocal(str) {
 	const [d, t] = str.trim().split(/[ T]/);
 	return berlinDate(d, t.slice(0, 5));
