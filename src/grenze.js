@@ -23,7 +23,9 @@ export const BAHNEN = {
 // DSB Hamburg–Kopenhagen 0,10–0,34, SBB Zürich–Mailand 0,21–0,35. Danach ÖBB, ČD, DSB und PKP angehoben.
 // NS und SNCB nicht geändert: In den Daten stehen nur Thalys/ICE-Fahrten (0,15–0,45 €/km), keine Inlandstarife ab der Grenze.
 export const TARIF_KM = {NS: [0.14, 0.22], OEBB: [0.06, 0.20], SBB: [0.18, 0.34], DSB: [0.10, 0.30], PKP: [0.05, 0.10],
-	CD: [0.045, 0.12], SNCB: [0.10, 0.17], SNCF: [0.07, 0.20], CFL: [0, 0.02]};
+	CD: [0.045, 0.12], SNCB: [0.10, 0.17], SNCF: [0.07, 0.20], CFL: [0, 0.02],
+	// Für die Weiterfahrt ab dem Fährhafen (sametrain.eu: SJ Stockholm–Göteborg 0,08–0,21, Oslo–Stockholm 0,11–0,27, VR Tampere–Helsinki 0,06–0,14 €/km)
+	SJ: [0.08, 0.22], VY: [0.11, 0.27], VR: [0.06, 0.14]};
 
 export const GRENZBAHNHOEFE = [
 	{name: 'Venlo', lat: 51.3640, lon: 6.1717, bahn: 'NS', dticketBis: true},

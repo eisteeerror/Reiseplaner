@@ -601,6 +601,8 @@ async function planBus(O, D, day, p, out, origHubs, destHubs) {
 	// Rückweg nach Hause: Länder-Auswahl am Ziel (Ankunft zu Hause) statt am Start
 	// Nur „Bahn“: FlixTrain fährt zwischen großen Städten, also nur Start und Ziel samt Umkreis in Deutschland, ohne Länder-Modus (kein „Venlo“),
 	// und still im Hintergrund (die Fortschrittsanzeige zeigt sonst „Fernbusse“, obwohl keine gewählt sind)
+	// FlixTrain fährt (fast) nur in Deutschland: bei Zielen im Ausland gar nicht erst bei Flix fragen
+	if (p.nurFlixTrain && (landCode(O) !== 'DE' || landCode(D) !== 'DE')) return;
 	if (p.nurFlixTrain) p = {...p, abfahrtArt: 'umkreis', onProgress: null, maxBusOriginCities: Math.min(2, p.maxBusOriginCities ?? 3), maxBusDestCities: Math.min(2, p.maxBusDestCities ?? 4)};
 	let oCities = busStaedte(O, D, p.maxBusOriginCities ?? 3, origHubs, p.laenderAmZiel ? {...p, abfahrtArt: 'umkreis'} : p, 'start');
 	if (p.nurFlixTrain) oCities = oCities.filter(c => landVon(c.id)[0] === landVon(O.id)[0]);
@@ -615,7 +617,7 @@ async function planBus(O, D, day, p, out, origHubs, destHubs) {
 			[fc, tc] = await Promise.all([flix.findCity(busStadt(B)), flix.findCity(busStadt(A))]);
 			if (!fc || !tc || fc.id === tc.id) continue;
 			trips = await flix.searchTrips(fc, tc, day, Math.max(1, p.adults || 1));
-		} catch (e) { log('flix', e.message); out.errors?.push(`Flixbus: ${e.message}`); return; }
+		} catch (e) { log('flix', e.message); if (!p.nurFlixTrain) out.errors?.push(`Flixbus: ${e.message}`); return; } // FlixTrain nebenbei: ohne Fehlermeldung
 		// Nur „Bahn“ gewählt: von Flix nur die FlixTrains (die sind Züge, keine Busse)
 		for (const t of trips.filter(t => new Date(t.dep) >= start && (p.maxPrice == null || t.price <= p.maxPrice) && (!p.nurFlixTrain || t.zug)).sort((a, b) => a.price - b.price).slice(0, 3)) {
 			const segs = [];
@@ -1237,6 +1239,7 @@ async function planStopover(O, D, day, p, out, from, to, start) {
 /** Koordinaten für die Preiskarte, auf rund 100 m gerundet. Ohne Koordinaten fehlt das Ziel nur auf der Karte. */
 const punkt = (o) => Number.isFinite(o?.lat) && Number.isFinite(o?.lon) ? {lat: Math.round(o.lat * 1000) / 1000, lon: Math.round(o.lon * 1000) / 1000} : {};
 const NAH_KM = 100; // Luftlinie, bis zu der ein Flixbus-Ziel in Deutschland als „nah“ gilt
+const WOHIN_MAX_KM = 300; // „Wohin?“ mit Flug: Abflughäfen höchstens so weit vom Start
 /* ---------- Fähren ab deutschen Häfen (Ferryhopper, nur Suche) ---------- */
 // Häfen mit Koordinaten des Terminals, damit Transitous die Anreise mit dem D-Ticket bzw. die Weiterfahrt findet
 const HAFEN = {
@@ -1256,6 +1259,7 @@ const FAEHR_STRECKEN = {
 	LV: [['Travemünde', 'Liepāja']],
 	DK: [['Rostock', 'Gedser']],
 };
+const FAEHR_BAHN = {SE: 'SJ', NO: 'VY', FI: 'VR', DK: 'DSB'}; // sonst allgemeiner Satz
 async function planFaehre(O, D, day, p, out) {
 	const land = landCode(D), strecken = FAEHR_STRECKEN[land];
 	if (!strecken || landCode(O) !== 'DE' || p.faehren === false) return;
@@ -1294,6 +1298,12 @@ async function planFaehre(O, D, day, p, out) {
 				notes: [`Fähre ${f.segments[0].firma}: ab ${f.price.toLocaleString('de-DE')} € (${f.platz}, 1 Person ohne Fahrzeug, Richtwert laut Ferryhopper)`,
 					acc ? null : 'Anreise zum Hafen geschätzt: für diesen Tag gibt es noch keine Fahrpläne.',
 					weiter.segs.length ? `Weiterfahrt vom Hafen${weiter.fehlt || weiter.geschaetzt ? ' geschätzt' : ''}${weiter.extra ? `: Zugticket ca. ${weiter.extra.lo}–${weiter.extra.hi} €` : ''}` : null].filter(Boolean)});
+			// Zug ab dem Hafen nach den Tarifen des Landes schätzen (die deutsche Schätzung, ggf. mit bahn.de-Preisen geeicht, passt dort nicht)
+			const fernZug = weiter.segs.filter(x => x.mode !== 'walk' && x.ticket !== 'D-Ticket');
+			if (fernZug.length && !weiter.fehlt) {
+				const km = haversineKm(ziel, D);
+				weiter.extra = km < 30 ? nahEstimate(km) : auslandSchaetzung({bahn: FAEHR_BAHN[land]}, km);
+			}
 			// Späte Ankunft am Hafen und erster Zug erst am Morgen: sagen, wie lange man wartet
 			const ersterWeiter = weiter.segs.find(x => x.mode !== 'walk');
 			const warten = ersterWeiter ? Math.round((new Date(ersterWeiter.dep) - arr) / 60e3) : 0;
@@ -1325,7 +1335,10 @@ export async function wohin(q) {
 	const O = await resolvePlace(p.origin, p);
 	if (p.art === 'dticket') return wohinDticket(p, O);
 	if (p.art === 'bus') return wohinBus(p, O);
-	const from = abflughaefen(p, O, true).slice(0, 10);
+	// Nur Flughäfen, die man vom Start aus gut erreicht (höchstens WOHIN_MAX_KM Luftlinie): Bei „Abfahrt aus Ländern“ stünden
+	// sonst Wien oder Luxemburg mit 18 € oben, obwohl die Anreise dorthin viel mehr kostet und nicht im Preis steckt
+	const nah = (i) => { const a = airportByIata(i); return !a || haversineKm(O, a) <= (p.airportRadiusFernKm ?? WOHIN_MAX_KM); };
+	const from = abflughaefen(p, O, true).filter(i => p.airportsFrom?.length || nah(i)).slice(0, 10);
 	if (!from.length) throw new Error('Keine Flughäfen im Umkreis gefunden');
 	const heute = berlinTag(new Date().toISOString());
 	let von = p.von || heute, bis = p.bis || addDays(von, 30);
@@ -1341,8 +1354,11 @@ export async function wohin(q) {
 	const errors = [];
 	const alle = (await Promise.all(ziele.map(z => kiwi.searchAnywhere(from, z, {von, bis, nMin, nMax, budget: p.budget, gepaeck: p.baggage, personen: Math.max(1, p.adults || 1)})
 		.catch(e => { errors.push(`Kiwi: ${e.message}`); return []; })))).flat();
+	// Kiwi liefert bei Länderzielen auch Flüge von anderen Flughäfen; Ziele in der Nähe des Starts (z. B. Köln ab Dortmund) sind keine Flugreise
+	const abSet = new Set(from);
+	const zielOk = (t) => abSet.has(t.hin.fromIata) && (() => { const a = airportByIata(t.iata); return !a || haversineKm(O, a) >= 150; })();
 	const best = new Map();
-	for (const t of alle) if (!best.has(t.stadt) || best.get(t.stadt).price > t.price) best.set(t.stadt, t);
+	for (const t of alle.filter(zielOk)) if (!best.has(t.stadt) || best.get(t.stadt).price > t.price) best.set(t.stadt, t);
 	const liste = [...best.values()].filter(t => !p.budget || t.price <= p.budget).sort((a, b) => a.price - b.price).map(t => ({
 		stadt: t.stadt, land: t.land, iata: t.iata, ...punkt(airportByIata(t.iata)), price: Math.round(t.price), from: t.hin.fromIata, fromOrt: flughafenOrt(t.hin.fromIata), day: berlinTag(t.hin.dep, t.hin.depTz),
 		back: t.rueck ? berlinTag(t.rueck.dep, t.rueck.depTz) : null, umstiege: t.hin.transfers, dauerMin: Math.round(minutesBetween(t.hin.dep, t.hin.arr)),
@@ -1602,16 +1618,18 @@ export async function plan(q) {
 		const bahnTeil = async (name, label, fn) => { laufend.add(name); try { return await safe(label, fn); } finally { laufend.delete(name); } };
 		const fluege = p.modes.includes('flight') && !zuKurz ? parallel('flug', safe('Flug', () => jeGepaeck({...p, bodenNah}, out, (pv) => planFlights(O, D, day, pv, out)))) : null;
 		// Fernbus und FlixTrain laufen parallel zur Bahn: Die Umsteige-Bahnhöfe stehen ohne Abfrage fest (Umkreis), Flixbus wartet nicht auf Transitous
+		// FlixTrain läuft bei „nur Bahn“ nebenbei mit: Fehler dort nicht als „Flixbus nicht erreichbar“ melden
+		const still = (e) => { if (!busArt?.[2]?.nurFlixTrain || istAbgebrochen()) throw e; log('flixtrain', e.message); };
 		const busArt = p.modes.includes('bus') ? ['bus', 'Fernbus', p] : p.modes.includes('rail') ? ['bus', 'FlixTrain', {...p, nurFlixTrain: true}] : null;
 		const vorab = !fern && busArt && rail === planRailT ? await bahnHubsVorab(O, D, p) : null;
-		const bus = vorab ? parallel('bus', safe(busArt[1], () => planBus(O, D, day, busArt[2], out, vorab.origHubs, vorab.destHubs))) : null;
+		const bus = vorab ? parallel('bus', safe(busArt[1], () => planBus(O, D, day, busArt[2], out, vorab.origHubs, vorab.destHubs).catch(still))) : null;
 		if (p.modes.includes('rail') && !fern) laufend.add('bahn');
 		p._teil = teil;
 		if (p.modes.includes('rail') && !fern) { hubs = (await bahnTeil('bahn', 'Bahn', () => rail(O, D, day, p, out))) || hubs; teil(); }
 		if (p.modes.includes('rail') && !fern) { await bahnTeil('nachtzug', 'Nachtzug', () => planNacht(O, D, day, p, out)); }
 		if (p.modes.includes('rail') && FAEHR_STRECKEN[landCode(D)]) { await bahnTeil('faehre', 'Fähre', () => planFaehre(O, D, day, p, out)); teil(); }
 		if (p.modes.includes('rail') && !fern && p.grenzbahnhof) { await bahnTeil('grenze', 'Ausland ab Grenzbahnhof', () => planGrenze(O, D, day, p, out, dayIndex)); teil(); }
-		if (!vorab && busArt && !fern) await safe(busArt[1], () => planBus(O, D, day, busArt[2], out, hubs.origHubs, hubs.destHubs));
+		if (!vorab && busArt && !fern) await safe(busArt[1], () => planBus(O, D, day, busArt[2], out, hubs.origHubs, hubs.destHubs).catch(still));
 		if (bus) await bus;
 		if (fluege) await fluege;
 	}
