@@ -43,12 +43,12 @@ const ART = {SEAT: 'Sitzplatz', DECK: 'Deck', CABIN: 'Kabine'};
 export async function faehren(von, nach, tag) {
 	const args = {legs: [{departureLocation: von, arrivalLocation: nach, departureDate: tag}]};
 	const file = `${CACHE_DIR}/${createHash('sha1').update(JSON.stringify(args)).digest('hex')}.json`;
-	let data;
-	try { const c = JSON.parse(readFileSync(file, 'utf8')); if (Date.now() - c.t < TTL_MS) data = c.data; } catch {}
+	let data, t = Date.now();
+	try { const c = JSON.parse(readFileSync(file, 'utf8')); if (Date.now() - c.t < TTL_MS) { data = c.data; t = c.t; } } catch {}
 	if (!data) {
 		log('FERRYHOPPER', von, nach, tag);
 		data = await tool('search_ferry_trips', args);
-		try { mkdirSync(CACHE_DIR, {recursive: true}); writeFileSync(file, JSON.stringify({t: Date.now(), data})); } catch {}
+		try { mkdirSync(CACHE_DIR, {recursive: true}); writeFileSync(file, JSON.stringify({t: t = Date.now(), data})); } catch {}
 	}
 	const out = [];
 	for (const o of data.legs?.[0]?.options || []) {
@@ -62,7 +62,7 @@ export async function faehren(von, nach, tag) {
 			preis += a.expectedPrice.totalPriceInCents / 100; arten.push(ART[a.classAnalysis?.category] || 'Platz');
 		}
 		if (preis == null) continue;
-		out.push({id: o.id, price: Math.round(preis * 100) / 100, platz: [...new Set(arten)].join(' und '),
+		out.push({id: o.id, stand: new Date(t).toISOString(), price: Math.round(preis * 100) / 100, platz: [...new Set(arten)].join(' und '),
 			segments: segs.map(s => ({from: s.departurePort?.name, to: s.arrivalPort?.name, dep: s.departureDateTime, arr: s.arrivalDateTime, firma: s.marketingCompany?.name || s.ownerCompany?.name || 'Fähre', schiff: s.vessel?.name || null}))});
 	}
 	return out.sort((a, b) => a.price - b.price);

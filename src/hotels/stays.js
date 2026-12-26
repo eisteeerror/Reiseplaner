@@ -96,6 +96,7 @@ export async function searchStays(q, {cacheOnly = false} = {}) {
 			else { const r = await hotelSearch(api); data = r.data; r.fromCache ? fromCache++ : searches++; }
 			for (const p of data.properties || []) {
 				const s = normalizeStay(p, {nights, kindHint: _kindHint, near: q.near, query: q.place});
+				if (s && data.stand) s.preisStand = data.stand;
 				if (!all.has(s.id)) all.set(s.id, s);
 			}
 		} catch (e) { errors.push(`Unterkünfte (${_kindHint === 'apartment' ? 'Ferienwohnungen' : 'Hotels'}): ${e.message}`); }

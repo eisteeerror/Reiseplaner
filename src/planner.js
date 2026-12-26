@@ -24,6 +24,7 @@ import {umstiegsRisiken} from './verspaetung.js';
 import {grenzbahnhoefeAufDemWeg, auslandSchaetzung, auslandLink, sncfRichtpreis, BAHNEN} from './grenze.js';
 import {ferienLaden, amFerienbeginn} from './ferien.js';
 import {berlinDate, addMinutes, minutesBetween, haversineKm, fmtTime, log, istAbgebrochen, pruefeAbbruch} from './util.js';
+import {aeltester, UEBERSICHT_MS} from './frische.js';
 
 import {defaults} from './settings.js';
 
@@ -58,12 +59,14 @@ async function resolvePlace(name, p = {}) {
 
 const cityOf = (stationName) => stationName.replace(/\s*\(.*$/, '').replace(/\s+(Hbf|Hauptbahnhof).*$/i, '').replace(/-.*$/, '').trim();
 
-function option({kind, day, segments, price, notes = [], parts, links = [], priceSource, priceEstimate = null}) {
+/** preisStand: wann der Anbieter diesen Preis genannt hat. pruef: womit preispruefung.js genau diese Fahrt noch einmal abfragen kann. */
+function option({kind, day, segments, price, notes = [], parts, links = [], priceSource, priceEstimate = null, preisStand = null, pruef = null}) {
 	const real = segments.filter(s => s.mode !== 'walk');
 	const first = real[0] || segments[0], last = real.at(-1) || segments.at(-1);
 	const dep = first.dep, arr = last.arr;
 	return {
 		kind, day, price: price == null ? null : Math.round(price * 100) / 100, dep, arr, links, priceSource, priceEstimate,
+		...(preisStand ? {preisStand} : {}), ...(pruef ? {pruef} : {}),
 		durationMin: Math.round(minutesBetween(dep, arr)),
 		transfers: Math.max(0, real.length - 1) + real.reduce((n, s) => n + (s.innerTransfers || 0), 0),
 		segments, notes, parts,
@@ -416,13 +419,13 @@ async function planRailT(O, D, day, p, out) {
 			const hasDt = segs.some(s => s.ticket === 'D-Ticket' && s.mode !== 'walk');
 			ziel.push(option({
 				kind: direct && !hasDt ? 'bahn' : 'bahn-split', day, price, segments: segs,
-				priceSource: seen ? (seen.hand ? 'hand' : 'bahn.de') : 'unbekannt',
+				priceSource: seen ? (seen.hand ? 'hand' : 'bahn.de') : 'unbekannt', preisStand: seen?.capturedAt || null,
 				parts: {buyFrom: c.B.name, buyTo: c.A.name, fromEva: c.B.id, toEva: c.A.id, fernDep},
 				priceEstimate: price == null ? abSchaetzung(gesehen.ab, gm ? {lo: Math.round(gm.ab), hi: Math.round(Math.max(gm.typisch, gm.ab)), gedaechtnis: true} : estimate(fernKm, {day, bahncard: p.bahncard})) : null,
 				links: [{label: `Preis ${c.B.name} → ${c.A.name} auf bahn.de`, url: bahnLink(c.B, c.A, fernDep, {bahncard: p.bahncard})}],
 				notes: [hasDt ? 'Getrennte Tickets: bei Verspätung des Zubringers keine Anschlussgarantie' : null,
 					...preisNotizen(gesehen, p),
-					price == null ? 'Preis nicht abgefragt – bitte über den bahn.de-Link prüfen und im Feld „Preis von bahn.de eintragen“ eingeben' : null,
+					price == null ? 'Preis nicht abgefragt: bahn.de erlaubt das nicht automatisch. Sieh dort nach und trag ihn hier ein.' : null,
 					price == null && gm ? `Auf dieser Strecke hast du bei bahn.de schon ${gm.n} ${gm.n === 1 ? 'Preis' : 'Preise'} gesehen: ab ${euroText(gm.ab)}, meist ${euroText(gm.typisch)} (andere Abfahrten)` : null,
 					price == null && !gm ? estimateNote(fernKm, {day, bahncard: p.bahncard}) : null,
 					c.sicherer ? `Sicherer: um ${fmtTime(c.sicherer.dep)} statt ${fmtTime(c.sicherer.statt)} losfahren, dann ${c.sicherer.puffer} statt ${c.sicherer.jetzt} min Umstieg zum Fernzug` : null].filter(Boolean),
@@ -663,7 +666,8 @@ async function planBus(O, D, day, p, out, origHubs, destHubs) {
 			const zubFahrten = zub.filter(x => x.mode !== 'walk');
 			if (zubFahrten.length && new Date(zubFahrten[0].dep) < start) continue;
 			if (zubFahrten.length - 1 > (p.maxZubringerUmstiege ?? 4)) continue;
-			const bo = option({kind: t.zug ? 'flixtrain' : 'flix', day, price: t.price, priceSource: 'Flixbus', segments: segs, parts: {buyFrom: t.from, buyTo: t.to},
+			const bo = option({kind: t.zug ? 'flixtrain' : 'flix', day, price: t.price, priceSource: 'Flixbus', preisStand: t.stand, segments: segs, parts: {buyFrom: t.from, buyTo: t.to},
+				pruef: {art: 'flix', von: fc.id, nach: tc.id, tag: day, dep: t.dep, ab: t.from, an: t.to, personen: Math.max(1, p.adults || 1)},
 				links: [{label: t.zug ? 'FlixTrain bei Flixbus buchen' : 'Bei Flixbus buchen', url: flixLink(fc.id, tc.id, day)}],
 				notes: [`Flix ab ${t.from} bis ${t.to}`, busExtra ? `Zug im Ausland nicht im Preis: Schätzung ca. ${busExtra.lo}–${busExtra.hi} €` : null].filter(Boolean)});
 			if (busExtra) bo.priceExtra = {lo: busExtra.lo, hi: busExtra.hi};
@@ -956,6 +960,12 @@ async function flexTipp(p, from, to, day, list, out) {
 		+ beste.map(t => `${fmt(t.day)} ${t.from}→${t.to} ab ${Math.round(t.price)} €`).join(', ') + '. Wähle den Tag oben aus, um live nachzusehen.');
 }
 
+/** Angaben, mit denen genau diese Flüge später noch einmal bei Kiwi.com abgefragt werden. Google-Preise kosten je Nachfrage eine Suche: dort null. */
+const flugPruef = (p, fs) => fs.every(f => f.source === 'Kiwi.com')
+	? {art: 'flug', gepaeck: p.baggage || 'klein', personen: Math.max(1, p.adults || 1), fluege: fs.map(f => ({von: f.fromIata, nach: f.toIata, tag: berlinTag(f.dep, f.depTz), line: f.line, dep: f.dep}))} : null;
+const rueckPruef = (p, r) => r.einzeln ? flugPruef(p, [{...r.hin, source: r.source}, {...r.rueck, source: r.source}]) : r.source !== 'Kiwi.com' ? null
+	: {art: 'hinrueck', gepaeck: p.baggage || 'klein', personen: Math.max(1, p.adults || 1), fluege: [r.hin, r.rueck].map(f => ({von: f.fromIata, nach: f.toIata, tag: berlinTag(f.dep, f.depTz), line: f.line, dep: f.dep}))};
+
 /** Eine Flug-Option bauen: Anreise + ein oder zwei Flugtickets (Zwischenstopp) + Abreise. */
 async function flugOption(p, O, D, day, start, fs, {nacht = false} = {}) {
 	const erst = fs[0], letzt = fs.at(-1);
@@ -983,7 +993,7 @@ async function flugOption(p, O, D, day, start, fs, {nacht = false} = {}) {
 	if (!segs.length || new Date(segs[0].dep) < start) return null;
 	const preis = fs.reduce((n, f) => n + f.price, 0);
 	const hub = fs.length > 1 ? (airportByIata(fs[0].toIata)?.city || fs[0].to) : null;
-	const o = option({kind: 'flug', day, price: preis, priceSource: [...new Set(fs.map(f => f.source || 'Google Flights'))].join(' + '), segments: segs,
+	const o = option({kind: 'flug', day, price: preis, priceSource: [...new Set(fs.map(f => f.source || 'Google Flights'))].join(' + '), preisStand: aeltester(fs.map(f => f.stand)), pruef: flugPruef(p, fs), segments: segs,
 		parts: {fromIata: erst.fromIata, toIata: letzt.toIata, stopover: hub},
 		links: [...fs.map((f, i) => f.bookingUrl ? {label: fs.length > 1 ? `Flug ${i + 1} (${f.fromIata}–${f.toIata}) bei Kiwi.com` : 'Flug bei Kiwi.com buchen', url: f.bookingUrl} : null),
 			{label: 'Bei Google Flights vergleichen', url: flightLink(erst.fromIata, letzt.toIata, day)},
@@ -1118,7 +1128,7 @@ async function planRoundTrips(O, D, p, out) {
 			const rueckSegs = [...flugAbschnitte(r.rueck), ...(heim?.segs || [])];
 			const extras = [an.extra, zielFahrt.extra, heim?.extra].filter(Boolean);
 			const naechte = Math.round((new Date(berlinTag(r.rueck.dep, r.rueck.depTz) + 'T12:00:00Z') - new Date(berlinTag(r.hin.arr, r.hin.arrTz) + 'T12:00:00Z')) / 864e5);
-			const o = option({kind: 'flug', day, price: r.price, priceSource: r.source, segments: hinSegs,
+			const o = option({kind: 'flug', day, price: r.price, priceSource: r.source, preisStand: r.stand, pruef: rueckPruef(p, r), segments: hinSegs,
 				parts: {fromIata: r.hin.fromIata, toIata: r.hin.toIata, hinUndZurueck: true},
 				links: (r.einzeln ? [
 					r.bookingUrl ? {label: 'Hinflug bei Kiwi.com buchen', url: r.bookingUrl} : null,
@@ -1182,7 +1192,7 @@ async function einzelKombis(p, gruppen, to, rTo, stuecke, nMin, nMax, out, gabel
 		const n = Math.round((tag(r.dep, r.depTz) - tag(h.arr, h.arrTz)) / 864e5);
 		if (n < nMin || n > nMax || new Date(r.dep) <= new Date(h.arr)) continue;
 		kombis.push({hin: h, rueck: r, price: h.price + r.price, hinPreis: Math.round(h.price), rueckPreis: Math.round(r.price), source: 'Kiwi.com', einzeln: true,
-			bookingUrl: h.bookingUrl, bookingUrlRueck: r.bookingUrl, baggage: h.baggage});
+			bookingUrl: h.bookingUrl, bookingUrlRueck: r.bookingUrl, baggage: h.baggage, stand: aeltester(h.stand, r.stand)});
 	}
 	return kombis.sort((a, b) => a.price - b.price).slice(0, 40);
 }
@@ -1192,6 +1202,7 @@ const kofferPauschale = (f, strecken) => {
 	return {lo: (lang ? 60 : 25) * strecken, hi: (lang ? 100 : 60) * strecken};
 };
 /** Personenzahl in bekannte Buchungslinks schreiben (Flixbus, Skyscanner, bahn.de). */
+const UEBERSICHT = {maxAlterMs: UEBERSICHT_MS};
 export const personenLink = (url, n) => !url || n <= 1 ? url : url
 	.replace(/([?&]adult=)1\b/, `$1${n}`).replace(/([?&]adultsv2=)1\b/, `$1${n}`)
 	.replace(/(r=13%3A\d+%3A[A-Z_0-9]+%3A)1\b/, `$1${n}`)
@@ -1292,7 +1303,7 @@ async function planFaehre(O, D, day, p, out) {
 				if (!weiter) { log('fähre: keine Weiterfahrt', ziel.name); continue; }
 			}
 			const link = await fh.buchungslink(f.id);
-			const o = option({kind: 'faehre', day, price: f.price, priceSource: 'Ferryhopper',
+			const o = option({kind: 'faehre', day, price: f.price, priceSource: 'Ferryhopper', preisStand: f.stand,
 				segments: [...anreise, ...faehrSegs, ...weiter.segs],
 				links: [...(link ? [{label: 'Fähre bei Ferryhopper buchen', url: link}] : [])],
 				notes: [`Fähre ${f.segments[0].firma}: ab ${f.price.toLocaleString('de-DE')} € (${f.platz}, 1 Person ohne Fahrzeug, Richtwert laut Ferryhopper)`,
@@ -1352,7 +1363,7 @@ export async function wohin(q) {
 		: region === 'Europe' ? ['Europe', 'ES', 'IT', 'GR', 'GB']
 		: region.split(',').map(x => x.trim()).filter(Boolean).slice(0, 4);
 	const errors = [];
-	const alle = (await Promise.all(ziele.map(z => kiwi.searchAnywhere(from, z, {von, bis, nMin, nMax, budget: p.budget, gepaeck: p.baggage, personen: Math.max(1, p.adults || 1)})
+	const alle = (await Promise.all(ziele.map(z => kiwi.searchAnywhere(from, z, {von, bis, nMin, nMax, budget: p.budget, gepaeck: p.baggage, personen: Math.max(1, p.adults || 1), frische: UEBERSICHT})
 		.catch(e => { errors.push(`Kiwi: ${e.message}`); return []; })))).flat();
 	// Kiwi liefert bei Länderzielen auch Flüge von anderen Flughäfen; Ziele in der Nähe des Starts (z. B. Köln ab Dortmund) sind keine Flugreise
 	const abSet = new Set(from);
@@ -1364,7 +1375,7 @@ export async function wohin(q) {
 		back: t.rueck ? berlinTag(t.rueck.dep, t.rueck.depTz) : null, umstiege: t.hin.transfers, dauerMin: Math.round(minutesBetween(t.hin.dep, t.hin.arr)),
 		bookingUrl: t.bookingUrl, baggage: t.baggage,
 		skyscanner: personenLink(skyscannerLink(t.hin.fromIata, t.iata, berlinTag(t.hin.dep, t.hin.depTz), t.rueck ? berlinTag(t.rueck.dep, t.rueck.depTz) : null), Math.max(1, p.adults || 1))}));
-	return {origin: O.name, start: punkt(O), from, fromOrte: from.map(flughafenOrt), von, bis, roundTrip: rt, nMin, nMax, ziele: liste, errors, stand: new Date().toISOString()};
+	return {origin: O.name, start: punkt(O), from, fromOrte: from.map(flughafenOrt), von, bis, roundTrip: rt, nMin, nMax, ziele: liste, errors, stand: aeltester(alle.map(t => t.stand)) || new Date().toISOString()};
 }
 
 /** „Wohin?“ nur mit dem Deutschlandticket: alle Städte, die mit Regionalzügen in maxMin Minuten erreichbar sind (0 €). */
@@ -1423,7 +1434,7 @@ async function wohinBus(p, O) {
 	const liste = busZiele(r, O, p)
 		.map(z => ({stadt: z.name, land: landName(z.land), ...punkt(z), km: z.km, nah: z.nah, price: Math.round(z.min * 100) / 100, schnitt: z.avg, dauerMin: z.dauerMin, from: fc.name, art: 'bus', richtpreis: true,
 			day: tag, link: personenLink(flixLink(fc.id, z.uuid, tag), personen)}));
-	return {art: 'bus', origin: O.name, start: punkt(O), from: [fc.name], ziele: liste, errors: [], stand: new Date().toISOString()};
+	return {art: 'bus', origin: O.name, start: punkt(O), from: [fc.name], ziele: liste, errors: [], stand: r[0]?.stand || new Date().toISOString()};
 }
 
 /** Preisalarm: aktuellen Tiefstpreis für eine gespeicherte Suche holen, nur aus kostenlosen Quellen (Kiwi, Flixbus). */
@@ -1454,7 +1465,7 @@ export async function alarmPreis(a, basis = {}) {
 	return r ? {preis: Math.round(r.price), tag: berlinTag(r.dep, r.depTz), info: `${r.fromIata} → ${r.toIata}, ${fmtTag(berlinTag(r.dep, r.depTz))}, laut Kiwi.com`, url: r.bookingUrl} : null;
 }
 
-/** Flixbus-Preiskalender: billigster Bus je Tag zwischen Start- und Zielstadt (eine Abfrage pro Tag, 3 h zwischengespeichert). */
+/** Flixbus-Preiskalender: billigster Bus je Tag zwischen Start- und Zielstadt (eine Abfrage pro Tag, Antworten bis 3 h gemerkt, stand nennt die älteste). */
 export async function buskalender(q) {
 	const p = {...DEFAULTS, ...q};
 	if (!p.origin || !p.destination || !/^\d{4}-\d{2}$/.test(p.monat || '')) throw new Error('Start, Ziel und Monat (YYYY-MM) sind Pflicht');
@@ -1465,14 +1476,15 @@ export async function buskalender(q) {
 	const [y, m] = p.monat.split('-').map(Number);
 	const heute = berlinTag(new Date().toISOString());
 	const letzter = `${p.monat}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`;
-	const tage = [], errors = [];
+	const tage = [], errors = [], staende = [];
 	for (let d = p.monat + '-01' < heute ? heute : p.monat + '-01'; d <= letzter; d = addDays(d, 1)) {
 		try {
-			const t = (await flix.searchTrips(fc, tc, d, Math.max(1, p.adults || 1))).filter(x => berlinTag(x.dep) === d).sort((a, b) => a.price - b.price)[0];
+			const t = (await flix.searchTrips(fc, tc, d, Math.max(1, p.adults || 1), UEBERSICHT)).filter(x => berlinTag(x.dep) === d).sort((a, b) => a.price - b.price)[0];
+			if (t) staende.push(t.stand);
 			if (t) tage.push({day: d, price: Math.round(t.price * 100) / 100, from: t.from, to: t.to, quelle: 'Flixbus', dep: t.dep, umstiege: t.transfers});
 		} catch (e) { errors.push(`Flixbus: ${e.message}`); break; }
 	}
-	return {art: 'bus', origin: O.name, destination: D.name, monat: p.monat, from: [fc.name], to: [tc.name], roundTrip: false, tage, errors, stand: new Date().toISOString()};
+	return {art: 'bus', origin: O.name, destination: D.name, monat: p.monat, from: [fc.name], to: [tc.name], roundTrip: false, tage, errors, stand: aeltester(staende) || new Date().toISOString()};
 }
 
 export async function preiskalender(q) {
@@ -1488,7 +1500,7 @@ export async function preiskalender(q) {
 	const erster = p.monat + '-01' < heute ? heute : p.monat + '-01';
 	const letzter = `${p.monat}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`;
 	const rt = !!p.roundTrip, nMin = Math.max(0, p.rtNightsMin ?? 7), nMax = Math.max(nMin, p.rtNightsMax ?? 21);
-	const tage = new Map(), errors = [];
+	const tage = new Map(), errors = [], staende = [];
 	const setze = (day, price, a, b, quelle, back = null) => {
 		if (!day || day < erster || day > letzter || !(price > 0)) return;
 		const c = tage.get(day);
@@ -1516,15 +1528,18 @@ export async function preiskalender(q) {
 		p.onProgress?.(`Kiwi ${fmtTag(a)}–${fmtTag(e)}`);
 		for (const g of gruppen) {
 			try {
-				if (rt) for (const r of await kiwi.searchRoundTrips(g, to, {von: a, bis: e, nMin, nMax, gepaeck: p.baggage, personen: Math.max(1, p.adults || 1)}))
+				if (rt) for (const r of await kiwi.searchRoundTrips(g, to, {von: a, bis: e, nMin, nMax, gepaeck: p.baggage, personen: Math.max(1, p.adults || 1), frische: UEBERSICHT})) {
+					staende.push(r.stand);
 					setze(berlinTag(r.hin.dep, r.hin.depTz), r.price, r.hin.fromIata, r.hin.toIata, 'Kiwi.com', berlinTag(r.rueck.dep, r.rueck.depTz));
-				else for (const f of await kiwi.searchFlights(g, to, a, {gepaeck: p.baggage, personen: Math.max(1, p.adults || 1), bis: e}))
+				} else for (const f of await kiwi.searchFlights(g, to, a, {gepaeck: p.baggage, personen: Math.max(1, p.adults || 1), bis: e, frische: UEBERSICHT})) {
+					staende.push(f.stand);
 					setze(berlinTag(f.dep, f.depTz), f.price, f.fromIata, f.toIata, 'Kiwi.com');
+				}
 			} catch (err) { errors.push(`Kiwi: ${err.message}`); }
 		}
 	}
 	return {origin: O.name, destination: D.name, monat: p.monat, from, to, fromOrte: from.map(flughafenOrt), toOrte: to.map(flughafenOrt), roundTrip: rt, aviasales: !!tp.travelpayoutsEnabled?.(), tage: [...tage.values()].sort((a, b) => a.day < b.day ? -1 : 1),
-		errors: [...new Set(errors)], stand: new Date().toISOString()};
+		errors: [...new Set(errors)], stand: aeltester(staende) || new Date().toISOString()};
 }
 
 /** Gepäck „alle“: Flüge einmal je Variante suchen (Kiwi kostenlos, Google nur für die Variante ohne Gepäck) und markieren. */

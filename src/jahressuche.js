@@ -6,6 +6,7 @@ import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 import {dirname} from 'node:path';
 import {inRoot} from './paths.js';
 import * as kiwiReal from './providers/kiwi.js';
+import {UEBERSICHT_MS} from './frische.js';
 import {flughaefenFuer} from './planner.js';
 import {airportByIata, anzeigeName} from './airports.js';
 import {log} from './util.js';
@@ -101,7 +102,7 @@ async function weiter() {
 			const st = job.stuecke[job.erledigt];
 			let liste;
 			try {
-				liste = await kiwi.searchRoundTrips(st.from, job.to, {von: st.von, bis: st.bis, nMin: job.q.nMin, nMax: job.q.nMax, gepaeck: job.q.baggage, personen: job.q.adults});
+				liste = await kiwi.searchRoundTrips(st.from, job.to, {von: st.von, bis: st.bis, nMin: job.q.nMin, nMax: job.q.nMax, gepaeck: job.q.baggage, personen: job.q.adults, frische: {maxAlterMs: UEBERSICHT_MS}});
 			} catch (e) {
 				if (meinJob !== job) return;
 				// Nicht nachbohren: anhalten und sagen, was los ist

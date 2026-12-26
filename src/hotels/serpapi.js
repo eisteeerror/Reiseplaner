@@ -49,14 +49,14 @@ const cacheFile = (params) => {
 export function cachedHotelSearch(params) {
 	try {
 		const c = JSON.parse(readFileSync(cacheFile(params), 'utf8'));
-		if (Date.now() - c.t < cfg.ttlHours * 3600e3) return c.data;
+		if (Date.now() - c.t < cfg.ttlHours * 3600e3) return {...c.data, stand: new Date(c.t).toISOString()};
 	} catch {}
 	return null;
 }
 
 /**
  * Eine google_hotels-Abfrage. params ohne api_key/engine, z. B. {q, check_in_date, check_out_date, adults}.
- * Gibt {data, fromCache} zurück. Wirft, wenn das Monatslimit erreicht ist oder SerpApi einen Fehler meldet.
+ * Gibt {data, fromCache} zurück, data.stand = wann Google diese Preise genannt hat. Wirft, wenn das Monatslimit erreicht ist oder SerpApi einen Fehler meldet.
  */
 export async function hotelSearch(params) {
 	const hit = cachedHotelSearch(params);
@@ -80,8 +80,9 @@ export async function hotelSearch(params) {
 
 function save(params, data) {
 	mkdirSync(cfg.cacheDir, {recursive: true});
-	writeFileSync(cacheFile(params), JSON.stringify({t: Date.now(), data}));
-	return {data, fromCache: false};
+	const t = Date.now();
+	writeFileSync(cacheFile(params), JSON.stringify({t, data}));
+	return {data: {...data, stand: new Date(t).toISOString()}, fromCache: false};
 }
 
 const stringify = (p) => Object.fromEntries(Object.entries(p).filter(([, v]) => v != null && v !== '').map(([k, v]) => [k, String(v)]));

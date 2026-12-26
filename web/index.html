@@ -881,6 +881,10 @@ main { min-width: 0; }
 .fahrt-detail .text-knopf { font-size: 15px; min-height: 30px; }
 /* Der Knopf hat die Farbe des Tickets aus den Schritten darüber */
 .buchen-zeile { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 14px 0 0 42px; }
+.preis-stand { margin: 8px 0 0 42px; font-size: 15px; color: var(--leise); max-width: 70ch; }
+.preis-stand b { color: var(--tinte); }
+.preis-stand .text-knopf { min-height: 26px; }
+.stand-satz .text-knopf { font-size: inherit; }
 .knopf-buchen { display: inline-flex; align-items: center; min-height: 46px; padding: 0 20px; border-radius: var(--r-klein); font-size: 18px; font-weight: 700; text-decoration: none; transition: filter var(--t-schnell), transform var(--t-schnell); }
 #results .knopf-buchen:hover { filter: brightness(1.06) saturate(1.05); text-decoration: underline; text-underline-offset: 3px; }
 .knopf-buchen:active { transform: translateY(1px); }
@@ -1293,7 +1297,7 @@ main { min-width: 0; }
 	.sorten span { font-size: 14px; line-height: 1.2; }
 	.sorten b { font-size: 23px; }
 	.sorten small { font-size: 13px; }
-	.anmerkungen, .buchen-zeile, .teilen-zeile, .bc-rechner, .preis-details, .fahrt-detail > .preis-eintragen { margin-left: 0; }
+	.anmerkungen, .buchen-zeile, .preis-stand, .teilen-zeile, .bc-rechner, .preis-details, .fahrt-detail > .preis-eintragen { margin-left: 0; }
 	.knopf-buchen:not(.dt) { flex: 1 1 100%; justify-content: center; }
 	.band-namen { font-size: 13px; }
 	.band-lauf.kuerzer::before { content: none; } /* hier steht die Ankunft nicht rechts daneben */
@@ -2670,7 +2674,7 @@ function zeichneRundreise(r) {
 	if (r.hinRueck?.fluege?.length) teile.push(el('section', {class: 'trip-abschnitt', id: 'tripFluege'}, el('h3', {}, 'Oder: Hin- und Rückflug zusammen', el('small', {}, 'Preis für beide Flüge')),
 		el('ol', {class: 'fahrten'}, r.hinRueck.fluege.map((o) => fahrt(o, ctx)))));
 	$('results').replaceChildren(el('div', {class: 'ergebnis-kopf'}, el('h2', {}, r.hinRueck ? `${ortsName(r.abschnitte[0]?.von || '')} ⇄ ${ortsName(r.abschnitte[0]?.nach || '')}` : `Rundreise ab ${ortsName(r.abschnitte[0]?.von || '')}`),
-		el('div', {class: 'ergebnis-zeile'}, el('p', {}, r.hinRueck ? `Hinfahrt ${fmtDayIso(r.abschnitte[0]?.tag)}, Rückfahrt ${fmtDayIso(r.abschnitte[1]?.tag).replace(/\.$/, '')}. Wähle je Richtung eine Verbindung.` : `${r.abschnitte.length} Abschnitte, ${r.unterkuenfte.length ? 'mit Unterkünften' : 'ohne Unterkünfte'}`), kopfKnoepfe())), sortLeiste(besteReise), kopf, ...teile);
+		el('div', {class: 'ergebnis-zeile'}, el('p', {}, r.hinRueck ? `Hinfahrt ${fmtDayIso(r.abschnitte[0]?.tag)}, Rückfahrt ${fmtDayIso(r.abschnitte[1]?.tag).replace(/\.$/, '')}. Wähle je Richtung eine Verbindung.` : `${r.abschnitte.length} Abschnitte, ${r.unterkuenfte.length ? 'mit Unterkünften' : 'ohne Unterkünfte'}.`, standSatz(alleOptionen())), kopfKnoepfe())), sortLeiste(besteReise), kopf, ...teile);
 	namenEntwirren($('results'));
 }
 
@@ -3167,15 +3171,17 @@ function passend(options, s) {
 const gesamtMin = (o) => o.durationMin + (o.rueck?.durationMin || 0); // Rückflug mitgerechnet
 function rank(list, s) {
 	// Unbekannte Preise: zum Sortieren zählt die Mitte der Schätzung
-	const pr = (o) => (o.price ?? (o.priceEstimate ? (o.priceEstimate.lo + o.priceEstimate.hi) / 2 : Infinity)) + (o.priceExtra ? (o.priceExtra.lo + o.priceExtra.hi) / 2 : 0) + (o.kofferExtra?.lo != null ? (o.kofferExtra.lo + o.kofferExtra.hi) / 2 : 0) + (o.mitreisende?.proPerson || 0);
+	const pr = (o, preis = o.price) => (preis ?? (o.priceEstimate ? (o.priceEstimate.lo + o.priceEstimate.hi) / 2 : Infinity)) + (o.priceExtra ? (o.priceExtra.lo + o.priceExtra.hi) / 2 : 0) + (o.kofferExtra?.lo != null ? (o.kofferExtra.lo + o.kofferExtra.hi) / 2 : 0) + (o.mitreisende?.proPerson || 0);
+	// Hat die Nachfrage beim Anbieter einen anderen Preis ergeben, bleibt die aufgeklappte Karte an ihrem Platz, bis du sie zuklappst
+	const sp = (o) => o.haengt ? pr(o, o.haengt.preis) : pr(o), unten = (o) => !!(o.ausfall || (o.weg && !o.haengt));
 	for (const o of list) {
-		o.preisWert = o.ausfall ? Infinity : pr(o); o.score = o.preisWert + s.valueOfTime * gesamtMin(o) / 60;
+		o.preisWert = faehrt(o) ? pr(o) : Infinity; o.score = sp(o) + s.valueOfTime * gesamtMin(o) / 60;
 	}
-	const cmp = {cheapest: (a, b) => pr(a) - pr(b) || gesamtMin(a) - gesamtMin(b), fastest: (a, b) => gesamtMin(a) - gesamtMin(b) || pr(a) - pr(b), balanced: (a, b) => a.score - b.score || gesamtMin(a) - gesamtMin(b)}[s.mode];
-	// Was laut Echtzeit ausfällt, steht immer ganz unten
-	return [...list].sort((a, b) => !!a.ausfall - !!b.ausfall || cmp(a, b));
+	const cmp = {cheapest: (a, b) => sp(a) - sp(b) || gesamtMin(a) - gesamtMin(b), fastest: (a, b) => gesamtMin(a) - gesamtMin(b) || sp(a) - sp(b), balanced: (a, b) => a.score - b.score || gesamtMin(a) - gesamtMin(b)}[s.mode];
+	// Was laut Echtzeit ausfällt oder beim Anbieter nicht mehr zu haben ist, steht immer ganz unten
+	return [...list].sort((a, b) => unten(a) - unten(b) || cmp(a, b));
 }
-const faehrt = (o) => !o.ausfall;
+const faehrt = (o) => !o.ausfall && !o.weg;
 /** Die günstigste und die schnellste Verbindung bekommen ein Wort dazu. Was die Sortierung schon sagt, bleibt weg. */
 function auszeichnen(list, mode) {
 	const m = new Map();
@@ -3416,9 +3422,9 @@ const linkText = (l, o) => /^Preis .+ → .+ auf bahn\.de$/.test(l.label) ? (o?.
 function buchenZeile(o) {
 	const links = (o.links || []).filter(l => /^https:\/\//.test(l.url));
 	if (!links.length) return null;
-	const kaufen = links.filter(l => /buchen$|^Flug \d/.test(l.label)), gross = kaufen.length ? kaufen : links.slice(0, 1);
+	const kaufen = links.filter(l => /buchen$|^Flug \d/.test(l.label)), gross = o.weg ? [] : kaufen.length ? kaufen : links.slice(0, 1);
 	const art = o.kind === 'dticket' ? 'dt' : o.kind === 'flixtrain' ? 'flix' : ['flix', 'nacht', 'flug'].includes(o.kind) ? o.kind : 'db';
-	const link = (l, klasse) => el('a', {href: l.url, target: '_blank', rel: 'noopener noreferrer', class: klasse, title: l.label}, linkText(l, o), el('span', {'aria-hidden': 'true'}, ' ↗'));
+	const link = (l, klasse) => el('a', {href: l.url, target: '_blank', rel: 'noopener noreferrer', class: klasse, title: l.label, onclick: () => { bahnOffen = o.parts?.fernDep ? {k: keyOf(o), t: Date.now()} : null; }}, linkText(l, o), el('span', {'aria-hidden': 'true'}, ' ↗'));
 	return el('div', {class: 'buchen-zeile'}, gross.map(l => link(l, 'knopf-buchen ' + art)), links.filter(l => !gross.includes(l)).map(l => link(l, 'neben-link')));
 }
 
@@ -3490,7 +3496,7 @@ function schrittListe(o, {rueck = false} = {}) {
 	const knappHier = new Map(knappeUmstiege(rueck ? o.rueck.segments : o.segments, o.umstiegsRisiko).map(x => [x.seg, x]));
 	return el('ol', {class: 'schritte'}, gruppen.map(g => {
 		const art = tk(g.ticket);
-		const was = {ausland: g.ticket === 'Auslandsticket Fähre' ? `Fähre buchen, ab ${euro(o.price)}` : `Ticket der ${(g.ticket || '').replace('Auslandsticket ', '')} kaufen${o.priceEstimate ? `, geschätzt ${o.priceEstimate.lo}–${o.priceEstimate.hi} €` : ''}`, dt: 'Mit Deutschlandticket', db: o.kind === 'flug' || o.kind === 'faehre' ? `Zugticket kaufen${o.priceExtra ? `, ca. ${o.priceExtra.lo}–${o.priceExtra.hi} €` : ''}` : o.price == null ? 'DB-Ticket kaufen, Preis prüfen' : `DB-Ticket kaufen, ${euro(o.price)}`, flix: `${o.kind === 'flixtrain' ? 'FlixTrain' : 'Flixbus'}-Ticket kaufen, ${euro(o.price)}`, nacht: `Nachtzug buchen${o.priceEstimate ? `, ca. ${o.priceEstimate.lo}–${o.priceEstimate.hi} €` : ''}`, flug: rueck ? (o.parts?.einzeln ? `Rückflug extra buchen, ${euro(o.parts.rueckPreis)}` : 'Im selben Flugticket') : mehrereFluege ? 'Eigenes Flugticket buchen' : o.rueck ? (o.parts?.einzeln ? `Hinflug buchen, ${euro(o.parts.hinPreis)}` : `Hin und zurück buchen, ${euro(o.price)}`) : `Flug buchen, ${euro(o.price)}`}[art];
+		const was = {ausland: g.ticket === 'Auslandsticket Fähre' ? `Fähre buchen, ab ${euro(o.price)}` : `Ticket der ${(g.ticket || '').replace('Auslandsticket ', '')} kaufen${o.priceEstimate ? `, geschätzt ${o.priceEstimate.lo}–${o.priceEstimate.hi} €` : ''}`, dt: 'Mit Deutschlandticket', db: o.kind === 'flug' || o.kind === 'faehre' ? `Zugticket kaufen${o.priceExtra ? `, ca. ${o.priceExtra.lo}–${o.priceExtra.hi} €` : ''}` : o.price == null ? 'DB-Ticket kaufen, Preis prüfen' : `DB-Ticket kaufen, ${euro(o.price)}`, flix: `${o.kind === 'flixtrain' ? 'FlixTrain' : 'Flixbus'}-Ticket${o.weg ? '' : ` kaufen, ${euro(o.price)}`}`, nacht: `Nachtzug buchen${o.priceEstimate ? `, ca. ${o.priceEstimate.lo}–${o.priceEstimate.hi} €` : ''}`, flug: rueck ? (o.parts?.einzeln ? `Rückflug extra buchen, ${euro(o.parts.rueckPreis)}` : 'Im selben Flugticket') : mehrereFluege ? 'Eigenes Flugticket buchen' : o.rueck ? (o.parts?.einzeln ? `Hinflug buchen, ${euro(o.parts.hinPreis)}` : `Hin und zurück buchen, ${euro(o.price)}`) : o.weg ? 'Flugticket' : `Flug buchen, ${euro(o.price)}`}[art];
 		return el('li', {class: 'schritt'}, el('div', {},
 			el('p', {class: 'schritt-titel'}, el('span', {class: 'ticket ' + art}, was), `${kurz(g.from)} bis ${kurz(g.to)}`),
 			el('ul', {class: 'zuege'}, g.segs.flatMap(s => [neuerTag(s), el('li', {class: s.ausfall ? 'aus' : ''}, el('span', {class: 'zz'}, `${zeitSpanne(s)}${s.arrTz && s.arrTz !== TZ ? ' Ortszeit' : ''}`),
@@ -3523,15 +3529,15 @@ function fahrt(o, ctx) {
 	const spart = o.price != null && o.kind !== 'bahn' && direkt != null && direkt - o.price >= 1 ? direkt - o.price : null;
 	const zielTz = ortsTz(o);
 	const tageSpaeter = Math.round((new Date(tagIn(o.arr, zielTz) + 'T12:00:00Z') - new Date(berlinDay(o.dep) + 'T12:00:00Z')) / 864e5);
-	const notes = o.notes.filter(n => !/^(Ticket nur|Flix ab|Nur Nahverkehr|Fällt laut Echtzeit aus)/.test(n) && !RISIKO_SATZ.test(n)); // steht schon in den Schritten
+	const notes = o.notes.filter(n => !/^(Preis von dir eingetragen|Ticket nur|Flix ab|Nur Nahverkehr|Fällt laut Echtzeit aus)/.test(n) && !RISIKO_SATZ.test(n)); // steht schon in den Schritten
 	const ausfall = o.ausfall ? o.notes.find(n => /^Fällt laut Echtzeit aus/.test(n)) || 'Fällt laut Echtzeit aus.' : null, spaeter = o.ausfall ? 0 : spaeterDa(o);
-	const beste = ctx.rang === 0 && ctx.lampe && !o.ausfall;
+	const beste = ctx.rang === 0 && ctx.lampe && faehrt(o) && !o.haengt;
 	const kaufen = kaufZeile(o);
-	const detailId = 'd' + Math.abs([...k].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7));
+	const detailId = fahrtId(k);
 
 	const aufZu = () => el('span', {class: 'auf-zu', 'aria-hidden': 'true'}, istOffen ? 'Zuklappen' : 'Details');
 	const kopf = el('button', {type: 'button', class: 'fahrt-kopf', 'aria-expanded': String(istOffen), 'aria-controls': detailId,
-		onclick: () => { offen.has(k) ? offen.delete(k) : offen.add(k); gleiten(); }},
+		onclick: () => { if (offen.has(k)) { offen.delete(k); preisLoslassen(o); } else { offen.add(k); preisNachsehen(o); } gleiten(); }},
 		el('div', {class: 'zeitpunkt'}, fmtTime(o.dep), ctx.mehrereTage || berlinTagVon(o.dep) !== o.day ? el('small', {}, fmtDayIso(berlinTagVon(o.dep))) : el('small', {class: 'nur-ab'}, 'ab')),
 		el('div', {class: 'band-zelle'}, band(o, ctx.laengste), kaufen,
 			el('div', {class: 'eckdaten'},
@@ -3548,23 +3554,26 @@ function fahrt(o, ctx) {
 		el('div', {class: 'zeitpunkt an'}, fmtTime(o.arr, zielTz), tageSpaeter > 0 ? el('sup', {title: tageSpaeter === 1 ? 'Ankunft am nächsten Tag' : `Ankunft ${tageSpaeter} Tage später`}, '+' + tageSpaeter) : null,
 			el('small', {}, zielTz && zielTz !== TZ ? 'an, Ortszeit' : 'an')),
 		o.ausfall ? el('div', {class: 'preis'}, el('b', {class: 'pruefen'}, 'Fällt aus'), el('small', {}, 'laut Echtzeit'), aufZu())
+		: o.weg ? el('div', {class: 'preis'}, el('b', {class: 'pruefen'}, 'Nicht buchbar'), el('small', {}, `laut ${anbieter(o)}`), aufZu())
 		: el('div', {class: 'preis'}, el('b', {class: o.price == null ? 'pruefen' : ''}, o.price != null ? euro(o.price) : o.priceEstimate ? `ca. ${o.priceEstimate.lo}–${o.priceEstimate.hi} €` : 'Preis prüfen'),
-			spart ? el('small', {class: 'spart'}, `${euro(spart)} gespart`) : o.kind === 'dticket' ? el('small', {}, 'mit Deutschlandticket')
+			neuerPreis(o) ? el('small', {}, `vorher ${euro(pruefungen.get(pruefKey(o)).vorher)}`)
+				: spart ? el('small', {class: 'spart'}, `${euro(spart)} gespart`) : o.kind === 'dticket' ? el('small', {}, 'mit Deutschlandticket')
 				: o.price == null && schaetzung(o) ? el('small', {title: 'Grobe Schätzung. Öffne den bahn.de-Link für den echten Preis.'}, 'nur geschätzt')
 				: o.rueck ? el('small', {}, `hin und zurück${o.priceExtra ? `, + Zug ca. ${o.priceExtra.lo}–${o.priceExtra.hi} €` : ''}${o.kofferExtra ? `, Koffer ca. +${o.kofferExtra.lo}–${o.kofferExtra.hi} €` : ''}`)
 				: o.kofferExtra ? el('small', {title: 'Google Flights rechnet Aufgabegepäck nicht ein. Grobe Pauschale, in der Sortierung schon eingerechnet.'}, `Koffer ca. +${o.kofferExtra.lo}–${o.kofferExtra.hi} €`)
 				: o.priceExtra ? el('small', {title: 'Zug im Ausland zum Flughafen, grobe Schätzung'}, `+ Zug ca. ${o.priceExtra.lo}–${o.priceExtra.hi} €`)
 				: o.parts?.stopover ? el('small', {}, `2 Tickets, über ${o.parts.stopover}`)
-				: o.priceSource === 'bahn.de' ? el('small', {}, 'laut bahn.de') : o.priceSource === 'hand' ? el('small', {}, 'von dir eingetragen') : null,
+				: o.priceSource === 'bahn.de' ? el('small', {}, 'laut bahn.de') : o.priceSource === 'hand' ? el('small', {}, `${o.preisStand && berlinDay(o.preisStand) !== berlinDay(new Date()) ? `am ${tagKurz(o.preisStand)}` : 'heute'} eingetragen`) : null,
 			suchPersonen > 1 ? el('small', {class: 'gesamt', title: o.mitreisende ? o.notes.filter(n => /Quer-durchs-Land/.test(n)).join(' ') : null}, gesamtText(o)) : null, aufZu()));
 
 	const detail = istOffen ? el('div', {class: 'fahrt-detail', id: detailId},
-		ausfall ? el('p', {class: 'ausfall-satz'}, ikon('warnung'), ausfall) : null,
+		ausfall || o.weg ? el('p', {class: 'ausfall-satz'}, ikon('warnung'), ausfall || `${anbieter(o)} bietet diese Fahrt nicht mehr an. Sie ist ausgebucht oder gestrichen.`) : null,
 		o.rueck ? el('h4', {class: 'schritte-titel'}, `Hinreise am ${fmtDayIso(o.day)}`) : null,
 		schrittListe(o),
 		o.rueck ? el('h4', {class: 'schritte-titel'}, `Rückreise am ${fmtDayIso(tagIn(o.rueck.dep, o.rueck.segments.find(x => x.depTz)?.depTz || TZ))}`) : null,
 		o.rueck ? schrittListe(o, {rueck: true}) : null,
 		o.ausfall ? null : buchenZeile(o),
+		o.ausfall ? null : preisStandZeile(o),
 		o.ausfall ? null : preisEintragen(o),
 		(notes.length || spart || youngZeile(o)) ? el('ul', {class: 'anmerkungen'},
 			spart ? el('li', {}, `Das günstigste normale Ticket an diesem Tag kostet ${euro(direkt)}.`) : null,
@@ -3666,7 +3675,7 @@ function mischen(gruppen) {
 	const vorn = [], arten = new Set();
 	for (const g of gruppen) {
 		const o = g.alle[0]; // nicht die angetippte Abfahrt, sonst springt die Karte beim Umschalten
-		if (o.ausfall || arten.has(o.kind) || vorn.some(v => v.alle[0].preisWert <= o.preisWert && gesamtMin(v.alle[0]) <= gesamtMin(o))) continue;
+		if (!faehrt(o) || arten.has(o.kind) || vorn.some(v => v.alle[0].preisWert <= o.preisWert && gesamtMin(v.alle[0]) <= gesamtMin(o))) continue;
 		arten.add(o.kind); vorn.push(g);
 	}
 	return {vorn: vorn.length, gruppen: [...vorn, ...gruppen.filter(g => !vorn.includes(g))]};
@@ -3680,10 +3689,17 @@ function zeitenZeile(o, alle, {geht = () => true, waehlen = () => gleiten()} = {
 			waehlen(x);
 		}}, fmtTime(x.dep), alle.some(y => y !== x && fmtTime(y.dep) === fmtTime(x.dep)) ? el('small', {}, ` an ${fmtTime(x.arr, ortsTz(x))}`) : null, x.ausfall ? el('small', {}, ' fällt aus') : null)));
 }
+/** Ist der günstigste Preis wirklich der günstigste? best = billigstes Ticket mit echtem Preis, schlagen = Züge, deren Schätzung darunter anfängt. */
+function preisVergleich(liste) {
+	const dazu = (o) => (o.priceExtra?.lo || 0) + (o.kofferExtra?.lo || 0) + (o.mitreisende?.proPersonLo ?? o.mitreisende?.proPerson ?? 0);
+	const echt = liste.filter(o => faehrt(o) && o.price > 0).map(o => o.price + dazu(o)), best = echt.length ? Math.min(...echt) : null;
+	return {best, schlagen: best == null ? [] : liste.filter(o => faehrt(o) && o.price == null && o.priceEstimate && o.priceEstimate.lo + dazu(o) < best)};
+}
 /** Die meisten Bahnpreise sind geschätzt: Hier geht es direkt zu den Strecken, bei denen ein echter Preis am meisten bringt. */
 let echtOffen = false;
 function echtePreise(liste) {
-	const ohne = liste.filter(o => o.price == null && ['bahn', 'bahn-split'].includes(o.kind)), paare = new Map();
+	const alle = liste.filter(o => o.price == null && ['bahn', 'bahn-split'].includes(o.kind)), {best, schlagen} = preisVergleich(liste), vorn = alle.filter(o => schlagen.includes(o));
+	const ohne = [...(vorn.length ? vorn : alle)].sort((a, b) => (a.priceEstimate?.lo ?? Infinity) - (b.priceEstimate?.lo ?? Infinity)), paare = new Map();
 	for (const o of ohne) {
 		const l = (o.links || []).find(x => /^Tagesbestpreise/.test(x.label) && /^https:\/\//.test(x.url)), k = `${o.day}|${o.parts?.buyFrom}|${o.parts?.buyTo}`;
 		if (!l || !o.parts?.buyFrom) continue;
@@ -3691,8 +3707,9 @@ function echtePreise(liste) {
 	}
 	if (!paare.size) return null;
 	return el('details', {class: 'echt', open: echtOffen, ontoggle: (e) => { echtOffen = e.target.open; }},
-		el('summary', {}, `${ohne.length === 1 ? 'Ein Bahnpreis ist' : `${ohne.length} Bahnpreise sind`} nur geschätzt. Echte Preise holen`),
-		el('p', {}, 'Öffne eine dieser Strecken auf bahn.de. Der Browser-Helfer übernimmt die Preise von dort. Ohne Helfer trägst du den Preis bei der Verbindung ein.'),
+		el('summary', {}, vorn.length ? `${vorn.length === 1 ? 'Ein Zug könnte' : `${vorn.length} Züge könnten`} günstiger sein als ${euro(best)}. Auf bahn.de nachsehen`
+			: `${alle.length === 1 ? 'Ein Bahnpreis ist' : `${alle.length} Bahnpreise sind`} nur geschätzt${best != null ? `, keiner unter ${euro(best)}` : ''}. Echte Preise holen`),
+		el('p', {}, vorn.length ? `${euro(best)} ist das günstigste Ticket mit echtem Preis. Bahnpreise schätzt die App nur, sicher weißt du es erst nach einem Blick auf bahn.de. ` : '', 'Öffne eine dieser Strecken auf bahn.de. Der Browser-Helfer übernimmt die Preise von dort. Ohne Helfer trägst du den Preis bei der Verbindung ein.'),
 		el('ul', {}, [...paare.values()].slice(0, 3).map(({o, url, n}) => el('li', {}, el('span', {}, el('b', {}, `${kurz(o.parts.buyFrom)} bis ${kurz(o.parts.buyTo)}`), ' ',
 			el('small', {}, `${fmtDayIso(o.day)}, ${n === 1 ? 'eine Verbindung' : `${n} Verbindungen`}${o.priceEstimate ? `, geschätzt ${o.priceEstimate.lo}–${o.priceEstimate.hi} €` : ''}`)),
 			el('a', {class: 'neben-link', href: url, target: '_blank', rel: 'noopener noreferrer'}, 'Tagesbestpreise öffnen ↗')))));
@@ -3795,6 +3812,7 @@ function zeichnen() {
 	else if (guenstig && direkt != null && guenstig.price < direkt - 0.5) satz.push(' Das normale Bahnticket kostet ab ', el('strong', {}, euro(direkt)), ', du sparst bis zu ', el('strong', {}, euro(direkt - guenstig.price)), '.');
 	// Beim Gepäckvergleich ändert sich der günstigste Preis nicht, wenn Bus oder Bahn vorn liegen: kurz sagen, warum
 	if (guenstig && mitVarianten && guenstig.kind !== 'flug') satz.push(guenstig.kind === 'flix' ? ' Im Fernbus sind Handgepäck und ein Koffer inklusive.' : ' In der Bahn ist Gepäck inklusive.');
+	if (quelle.length) satz.push(standSatz(quelle));
 	const [vonN, nachN] = roh === last.options ? [last.origin.name, last.destination.name] : [last.destination.name, last.origin.name];
 	const kopf = el('div', {class: 'ergebnis-kopf'}, el('h2', {class: 'sr'}, `${ortsName(vonN)} nach ${ortsName(nachN)}`), quelle.length ? el('div', {class: 'ergebnis-zeile'}, el('p', {}, satz), kopfKnoepfe(true)) : null);
 
@@ -3819,7 +3837,7 @@ function zeichnen() {
 		const drin = proTag.filter(fn), n = drin.length;
 		if (id !== 'alle' && !n && art !== id) return null;
 		const ab = id === 'alle' || !n ? null : drin.reduce((a, b) => (b.preisWert ?? Infinity) < (a.preisWert ?? Infinity) ? b : a);
-		return el('button', {type: 'button', 'data-fokus': 'art' + id, 'aria-pressed': String(art === id), title: n === 1 ? 'Eine Verbindung' : `${n} Verbindungen`, onclick: () => { art = id; gleiten(); }}, label, el('small', {}, !ab || ab.ausfall ? n : ab.price === 0 ? '0 €' : ab.price != null ? `ab ${Math.round(ab.price)} €` : preisText(ab)));
+		return el('button', {type: 'button', 'data-fokus': 'art' + id, 'aria-pressed': String(art === id), title: n === 1 ? 'Eine Verbindung' : `${n} Verbindungen`, onclick: () => { art = id; gleiten(); }}, label, el('small', {}, !ab || !faehrt(ab) ? n : ab.price === 0 ? '0 €' : ab.price != null ? `ab ${Math.round(ab.price)} €` : preisText(ab)));
 	}));
 
 	const neu = neuAnzeigen; neuAnzeigen = false;
@@ -3885,7 +3903,7 @@ function paketeNach(mode, s) {
 	const mitte = (o) => o.price ?? (o.priceEstimate ? Math.round((o.priceEstimate.lo + o.priceEstimate.hi) / 2) : null);
 	const hin = wahl(last.options), zurueck = wahl(t.backOptions), summe = (o) => !o || mitte(o) == null ? null : Math.round((mitte(o) * n + (o.mitreisende?.preis || 0)) * 100) / 100;
 	return t.packages.map(p => {
-		if (!hin || !zurueck || (p.outbound && p.back && keyOf(hin) === keyOf(p.outbound) && keyOf(zurueck) === keyOf(p.back))) return p;
+		if (!hin || !zurueck || (p.outbound && p.back && keyOf(hin) === keyOf(p.outbound) && keyOf(zurueck) === keyOf(p.back) && hin.price === p.outbound.price && zurueck.price === p.back.price)) return p;
 		const parts = {...p.parts, outbound: summe(hin), back: summe(zurueck)}, fehlt = parts.outbound == null || parts.back == null || parts.stay == null;
 		const total = fehlt ? null : Math.round((parts.outbound + parts.back + parts.stay + (parts.local || 0)) * 100) / 100;
 		const notes = [...p.notes.filter(x => !/^(Preis der (Anreise|Rückreise)|Anreise kommt|Rückreise fährt|Keine (Anreise|Rückreise))/.test(x)),
@@ -3905,7 +3923,7 @@ function renderPakete(s) {
 		el('h2', {}, `${ortsName(last.origin.name)} nach ${ortsName(last.destination.name)}`),
 		el('div', {class: 'ergebnis-zeile'}, el('p', {}, `${fmtDayIso(t.checkIn)} bis ${fmtDayIso(t.checkOut)}, ${t.nights} ${t.nights === 1 ? 'Nacht' : 'Nächte'}, ${t.adults} ${t.adults === 1 ? 'Person' : 'Personen'}. `,
 			best ? ['Komplett ab ', el('strong', {}, `${best.ca?.gesamt ? 'ca. ' : ''}${euro(best.total)}`), t.adults > 1 ? ` (${euro(best.perPerson)} pro Person)` : '', '. '] : '',
-			`${liste.length} von ${t.packages.length} Unterkünften passen.`,
+			`${liste.length} von ${t.packages.length} Unterkünften passen.`, standSatz(alleOptionen()),
 			t.adults > 1 && lastQ?.deutschlandticket ? el('small', {style: 'display:block;margin-top:4px'}, 'Annahme: alle Personen haben ein Deutschlandticket. Bahnpreise gelten pro Person.') : ''), t.packages.length ? kopfKnoepfe() : null));
 	neuAnzeigen = false;
 	const inhalt = liste.length ? el('ol', {class: 'liste pakete'}, liste.slice(0, 60).map(p => paket(p, t)))
@@ -4273,7 +4291,7 @@ function search(ev) {
 		const oben = (erster ? anz.box : $('suchStand')).getBoundingClientRect().top;
 		const liest = !erster && (oben < -160 || offen.size > 0);
 		const nurHin = !erster && !last.trip && !last.rundreise;
-		last = daten; fahrtenStattPakete(); lastQ = q; suchtNoch = !fertig;
+		last = daten; fahrtenStattPakete(); pruefungenEinspielen(); lastQ = q; suchtNoch = !fertig;
 		const reiseDa = nurHin && !!(last.trip || last.rundreise);
 		if (erster) { stadtWahl = {ab: new Set(), bis: new Set()}; landWahl = new Set(); ansicht = 'pakete'; unterkunftWahl = {arten: new Set(), maxNacht: null, minBewertung: null}; art = 'alle'; tagFilter = 'alle'; gepaeckWahl = 'klein'; offen = new Set(); neuAnzeigen = true; }
 		else if (last.rundreise) tripWahlFuer = last.rundreise; // gewählte Fahrten bleiben gewählt
@@ -4317,6 +4335,115 @@ function search(ev) {
 	});
 	es.onerror = () => { if (es.readyState === 2) return; es.close(); fehler('Keine Verbindung zum Reiseplaner. Ist das schwarze Konsolenfenster noch offen? Sonst „▶ REISEPLANER STARTEN.bat“ im Ordner Reiseplaner erneut öffnen.'); };
 }
+
+/* ---------- Wie alt ist ein Preis? Vor dem Buchen fragt die App beim Anbieter nach (Flixbus, Kiwi.com) ---------- */
+const PREIS_ALT_MS = 5 * 60e3;  // älter: beim Aufklappen neu nachfragen
+const LISTE_ALT_MS = 20 * 60e3; // älter: „Neu suchen“ anbieten
+const pruefungen = new Map();   // Angaben zur Fahrt -> letzte Antwort {status, preis, vorher, stand, einzeln, links}
+let bahnOffen = null;           // Verbindung, deren Preis du gerade auf bahn.de nachsiehst
+const fahrtId = (k) => 'd' + Math.abs([...k].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7));
+const pruefKey = (o) => o.pruef ? JSON.stringify(o.pruef) : null;
+const anbieter = (o) => o.pruef?.art === 'flix' || o.priceSource === 'Flixbus' ? 'Flixbus' : o.pruef ? 'Kiwi.com' : o.priceSource;
+const alterMs = (iso) => Date.now() - Date.parse(iso);
+const tagKurz = (iso) => fmtDayIso(berlinDay(iso), {day: 'numeric', month: 'numeric'});
+/** „14:32 Uhr“, „gestern, 14:32 Uhr“ oder „22.12., 14:32 Uhr“ */
+const wann = (iso) => { const t = berlinDay(iso), heute = berlinDay(new Date()); return `${t === heute ? '' : t === tagePlus(heute, -1) ? 'gestern, ' : `${tagKurz(iso)}, `}${fmtTime(iso)} Uhr`; };
+
+/** Antworten der Anbieter in alle Verbindungen übernehmen, in denen diese Fahrt steckt (auch wenn die Suche danach ältere Preise nachliefert). */
+function pruefungenEinspielen() {
+	for (const o of alleOptionen()) {
+		const p = pruefungen.get(pruefKey(o));
+		if (!p?.stand || Date.parse(p.stand) <= Date.parse(o.preisStand)) continue;
+		if ((p.status === 'weg' || Math.abs(p.preis - o.price) > 0.004) && offen.has(keyOf(o))) o.haengt = {preis: o.haengt?.preis ?? o.price};
+		o.preisStand = p.stand;
+		if (p.status === 'weg') { o.weg = true; continue; }
+		delete o.weg;
+		o.price = p.preis;
+		if (o.parts?.einzeln && p.einzeln?.length === 2) {
+			[o.parts.hinPreis, o.parts.rueckPreis] = p.einzeln.map(Math.round);
+			o.notes = o.notes.map(n => n.replace(/^(Zwei einzelne Flüge) \(hin \d+ €, zurück \d+ €\)/, `$1 (hin ${o.parts.hinPreis} €, zurück ${o.parts.rueckPreis} €)`));
+		}
+		// Kiwi-Links gehören zu genau dieser Antwort: die neuen nehmen
+		const neu = (p.links || []).filter(u => /^https:\/\//.test(u || ''));
+		if (neu.length) { let i = 0; const alte = o.links.filter(l => /Kiwi\.com/.test(l.label)); if (alte.length === neu.length) o.links = o.links.map(l => alte.includes(l) ? {...l, url: neu[i++]} : l); }
+	}
+}
+const neuerPreis = (o) => { const p = pruefungen.get(pruefKey(o)); return p?.status === 'anders' && p.preis === o.price; };
+/** Zuklappen: Jetzt darf die Karte an den Platz, der zum neuen Preis passt. */
+function preisLoslassen(o) { const k = pruefKey(o); if (k) for (const x of alleOptionen()) if (pruefKey(x) === k) delete x.haengt; }
+
+async function preisNachsehen(o, sofort = false) {
+	const k = pruefKey(o);
+	if (!k || o.ausfall || pruefungen.get(k)?.status === 'laeuft' || (!sofort && alterMs(o.preisStand) < PREIS_ALT_MS)) return;
+	const vorher = o.price;
+	pruefungen.set(k, {status: 'laeuft'});
+	standZeilenNeu(k);
+	let r = null;
+	try {
+		const a = await fetch('/api/preis-pruefen', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: k, signal: AbortSignal.timeout(60000)});
+		if (a.ok) r = await a.json();
+	} catch {}
+	pruefungen.set(k, !r ? {status: 'fehler'} : r.weg ? {status: 'weg', stand: r.stand} : {...r, vorher, status: Math.abs(r.preis - vorher) < 0.005 ? 'gleich' : 'anders'});
+	const war = o.weg;
+	pruefungenEinspielen();
+	if (last && !suchtNoch) ergebnisMerken(last, lastQ);
+	standZeilenNeu(k);
+	// Nur neu zeichnen, wenn sich etwas geändert hat, und die Karte dabei an ihrer Stelle im Fenster lassen
+	if (r && (r.weg || war || r.preis !== vorher)) {
+		const kopf = () => document.querySelector(`.fahrt-kopf[aria-controls="${fahrtId(keyOf(o))}"]`), vor = kopf()?.getBoundingClientRect().top;
+		render();
+		const nach = kopf()?.getBoundingClientRect().top;
+		if (vor != null && nach != null && Math.abs(nach - vor) > 1) scrollBy({top: nach - vor, behavior: 'instant'});
+	}
+}
+/** Zeile unter dem Kaufknopf: von wann der Preis ist und was die Nachfrage ergeben hat. */
+function preisStandZeile(o) {
+	if (!o.preisStand || o.price == null || o.priceSource === 'bahn.de') return null;
+	const zeile = el('p', {class: 'preis-stand', role: 'status', 'data-pruef': pruefKey(o) || ''});
+	zeile.fuellen = () => zeile.replaceChildren(...standText(o));
+	zeile.fuellen();
+	return zeile;
+}
+function standZeilenNeu(k) { for (const z of document.querySelectorAll('.preis-stand')) if (z.dataset.pruef === k) z.fuellen?.(); }
+function standText(o) {
+	if (o.priceSource === 'hand') return [`Von dir eingetragen: ${wann(o.preisStand)}.`, alterMs(o.preisStand) > 864e5 ? ' Sparpreise ändern sich, sieh vor dem Buchen noch einmal auf bahn.de nach.' : ''];
+	const k = pruefKey(o), wer = anbieter(o), p = pruefungen.get(k);
+	if (!k) return [`Preis von ${wer}, ${wann(o.preisStand)}.`, /Google/.test(wer) ? ' Sieh vor dem Buchen dort nach, ob er noch gilt.' : ''];
+	if (p?.status === 'laeuft') return [`Die App fragt ${wer} nach dem aktuellen Preis …`];
+	const nochmal = el('button', {type: 'button', class: 'text-knopf', 'data-fokus': 'pruef' + keyOf(o), onclick: () => preisNachsehen(o, true)}, p ? 'Nochmal prüfen' : 'Preis jetzt prüfen');
+	const pro = suchPersonen > 1 ? ' pro Person' : '';
+	const text = o.weg ? [`Geprüft ${wann(o.preisStand)}.`]
+		: p?.status === 'fehler' ? [`${wer} hat nicht geantwortet. Der Preis ist von ${wann(o.preisStand)}.`]
+		: p?.status === 'anders' ? [`Geprüft ${wann(o.preisStand)}: `, el('b', {}, `jetzt ${euro(p.preis)}${pro}`), ` statt ${euro(p.vorher)}.`]
+		: p?.status === 'gleich' ? [`Geprüft ${wann(o.preisStand)}: Der Preis bei ${wer} gilt noch.`]
+		: [`Preis von ${wer}, ${wann(o.preisStand)}.`];
+	return [...text, ' ', nochmal];
+}
+/** Im Satz über der Liste: Uhrzeit der Flug- und Buspreise. Sind sie älter, steht „Neu suchen“ daneben. */
+function standSatz(liste) {
+	const mit = liste.filter(o => o.preisStand && o.price != null && !['hand', 'bahn.de'].includes(o.priceSource));
+	if (!mit.length || suchtNoch) return null;
+	const betten = (last.trip ? last.trip.packages.map(p => p.stay) : (last.rundreise?.unterkuenfte || []).flatMap(u => u.stays)).filter(h => h?.preisStand).map(h => h.preisStand).sort();
+	const arten = [...new Set(mit.map(o => ({flug: 'Flug', flix: 'Bus', flixtrain: 'FlixTrain', faehre: 'Fähr'})[o.kind] || 'Ticket'))];
+	const was = `${arten.slice(0, -1).map(x => x + '-').join(', ')}${arten.length > 1 ? ' und ' : ''}${arten.at(-1)}${arten.at(-1) === 'FlixTrain' ? '-P' : 'p'}reise`;
+	const alt = mit.reduce((a, b) => Date.parse(a.preisStand) < Date.parse(b.preisStand) ? a : b).preisStand;
+	const satz = el('span', {class: 'stand-satz'});
+	satz.fuellen = () => satz.replaceChildren(` ${was} von ${wann(alt)}.`, ...(alterMs(alt) > LISTE_ALT_MS ? [' Inzwischen können sie anders sein. ', el('button', {type: 'button', class: 'text-knopf', onclick: () => $('form').requestSubmit()}, 'Neu suchen')] : []),
+		...(betten.length && alterMs(betten[0]) > LISTE_ALT_MS ? [` Unterkunftspreise von ${wann(betten[0])}.`] : []));
+	satz.fuellen();
+	return satz;
+}
+setInterval(() => { if (document.visibilityState === 'visible') for (const s of document.querySelectorAll('.stand-satz')) if (!s.querySelector('button')) s.fuellen?.(); }, 60e3);
+// Zurück von bahn.de: Das Preisfeld dieser Verbindung wartet schon
+document.addEventListener('visibilitychange', () => {
+	if (document.visibilityState !== 'visible' || !bahnOffen) return;
+	const {k, t} = bahnOffen; bahnOffen = null;
+	const feld = Date.now() - t < 30 * 60e3 && document.querySelector(`#${fahrtId(k)} .preis-feld`);
+	if (!feld) return;
+	feld.closest('details')?.setAttribute('open', '');
+	feld.closest('.preis-eintragen').querySelector('.hilfe').textContent = 'Welchen Preis zeigt bahn.de für diesen Zug?';
+	feld.scrollIntoView({block: 'center', behavior: ruhigScrollen()}); feld.focus({preventScroll: true});
+});
 
 /* ---------- Preis von Hand eintragen (gilt vor allem anderen, der neueste Eintrag zählt) ---------- */
 function preisEintragen(o) {
@@ -4379,9 +4506,9 @@ function kommaFeld(inp, schritt = 1) {
 const gleicheFernfahrt = (a, b) => a.parts?.fromEva && a.parts.fromEva === b.parts?.fromEva && a.parts.toEva === b.parts.toEva && Math.abs(Date.parse(a.parts.fernDep) - Date.parse(b.parts.fernDep)) <= 3 * 60000;
 const PREIS_NOTIZ = /^Preis nicht abgefragt|^Auf dieser Strecke hast du|^Grobe Schätzung|^Schätzung nach|^Preis von bahn\.de|^Preis von dir eingetragen|Teilpreis|^Tarife laut bahn\.de|^bahn\.de nannte für dieses Zeitfenster|anderen BahnCard-Einstellung/;
 function preisZuruecksetzen(o) {
-	o.price = null; o.priceSource = 'unbekannt'; o.priceEstimate = o.schaetzungAlt || o.priceEstimate;
+	o.price = null; o.priceSource = 'unbekannt'; delete o.preisStand; o.priceEstimate = o.schaetzungAlt || o.priceEstimate;
 	o.notes = o.notes.filter(x => !PREIS_NOTIZ.test(x));
-	o.notes.push('Preis nicht abgefragt – bitte über den bahn.de-Link prüfen und im Feld „Preis von bahn.de eintragen“ eingeben');
+	o.notes.push('Preis nicht abgefragt: bahn.de erlaubt das nicht automatisch. Sieh dort nach und trag ihn hier ein.');
 }
 /** Gleiche Regeln wie preisWahl in src/prices.js: neuester Eintrag von Hand, sonst billigster mitgelesener mit passender BahnCard. */
 function preisWahl(hits, bahncard) {
@@ -4423,12 +4550,11 @@ async function preiseHolen(neu) {
 		const it = w.preis;
 		if (!it) continue;
 		const quelle = it.quelle === 'hand' ? 'hand' : 'bahn.de';
-		if (o.price === it.price && o.priceSource === quelle) continue;
+		if (o.price === it.price && o.priceSource === quelle && o.preisStand === it.capturedAt) continue;
 		if (o.priceEstimate) o.schaetzungAlt = o.priceEstimate;
-		o.price = it.price; o.priceSource = quelle; o.priceEstimate = null;
+		o.price = it.price; o.priceSource = quelle; o.priceEstimate = null; o.preisStand = it.capturedAt;
 		o.notes = o.notes.filter(x => !PREIS_NOTIZ.test(x));
-		if (quelle === 'hand') o.notes.push('Preis von dir eingetragen am ' + stand(it.capturedAt));
-		else o.notes.push('Preis von bahn.de, von dir abgerufen am ' + stand(it.capturedAt) + (it.personen > 1 ? ` (Gesamtpreis für ${it.personen} Reisende geteilt)` : ''));
+		if (quelle !== 'hand') o.notes.push('Preis von bahn.de, von dir abgerufen am ' + stand(it.capturedAt) + (it.personen > 1 ? ` (Gesamtpreis für ${it.personen} Reisende geteilt)` : ''));
 		if (it.partial) o.notes.push('bahn.de nennt das einen Teilpreis');
 		const tarife = quelle === 'hand' ? [] : (it.tarife || []).filter(x => x.klasse === 2 && !x.zusatz);
 		if (tarife.length > 1) o.notes.push('Tarife laut bahn.de: ' + tarife.sort((a, b) => a.preis - b.preis).map(x => `${x.name} ${euro(x.preis)}`).join(', '));
@@ -4581,7 +4707,7 @@ function googleZeichnen() {
 			el('dt', {}, 'Dein Konto'), el('dd', {}, k ? `${k.genutzt ?? '?'} von ${k.proMonat ?? '?'} genutzt (SerpApi)` : 'gerade nicht abrufbar, gezählt wird in der App'),
 			k?.erneuert ? [el('dt', {}, 'Wieder voll'), el('dd', {}, `am ${fmtDayIso(k.erneuert.slice(0, 10), {day: 'numeric', month: 'long', year: 'numeric'})}`)] : null,
 			el('dt', {}, 'Grenze der App'), el('dd', {}, `${d.app.genutzt} von ${d.app.grenze} genutzt `, el('button', {type: 'button', class: 'text-knopf', onclick: () => { expertenOffen = true; zu('daten')(); $('adv_maxFlightSearchesPerMonth')?.parentElement.scrollIntoView({block: 'center'}); }}, 'Grenze ändern'))),
-		el('p', {}, 'Gezählt werden Unterkünfte und Flugpreise, die bei Google nachgeprüft werden. Bahn, Fernbus und Flüge von Kiwi zählen nicht. Dieselbe Suche noch einmal kommt mindestens 12 Stunden lang aus dem Speicher und kostet nichts.'),
+		el('p', {}, 'Gezählt werden Unterkünfte und Flugpreise, die bei Google nachgeprüft werden. Bahn, Fernbus und Flüge von Kiwi zählen nicht. Dieselbe Suche noch einmal kommt aus dem Speicher und kostet nichts, bei Flügen 3 Stunden lang, bei Unterkünften mindestens 12.'),
 		el('button', {type: 'button', class: 'knopf-leise', onclick: zu('busflug')}, 'Einstellen, was bei Google geprüft wird')].filter(Boolean));
 }
 function serpInfoZeigen(r) {
@@ -4804,6 +4930,7 @@ function ergebnisWiederherstellen() {
 	try { g = JSON.parse(sessionStorage.getItem(ERGEBNIS_KEY) || 'null'); } catch { return; }
 	if (!g?.last || !g.q) return;
 	last = g.last; lastQ = g.q;
+	for (const o of alleOptionen()) delete o.haengt;
 	// Das ganze Formular so zeigen wie bei dieser Suche (Reiseart, Arten, Tage), nicht wie in den Einstellungen gespeichert
 	fill({...gespeichert, ...g.q});
 	renderDays();

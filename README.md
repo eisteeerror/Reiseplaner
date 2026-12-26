@@ -44,11 +44,32 @@ Die DB sperrt seit Juli 2026 automatische Preisabfragen, und der Reiseplaner fra
 Fahrpläne von Transitous und zeigt bei der DB „Preis prüfen“ mit einer Schätzung. Den echten Preis trägst du selbst ein:
 
 Auf „Preis … auf bahn.de“ klicken, den Preis dort ablesen und bei der Verbindung unter
-**Preis eintragen** eingeben. Bei mehreren Reisenden den Gesamtpreis eintragen, der Reiseplaner teilt ihn. Der neueste Eintrag gilt,
-löschen geht mit „Eintrag löschen“. Von Hand eingetragene Preise bleiben 14 Tage gespeichert.
+**Preis von bahn.de eintragen** eingeben. Das Feld wartet schon, wenn du von bahn.de zurückkommst. Bei mehreren Reisenden den Gesamtpreis eintragen, der Reiseplaner teilt ihn. Der neueste Eintrag gilt,
+löschen geht mit „Eintrag löschen“. Sparpreise ändern sich: Auf der Fahrkarte steht, wann du den Preis
+eingetragen hast, nach einem Tag kommt ein Hinweis dazu, nach 3 Tagen gilt wieder die Schätzung (dein Preis geht in sie ein).
 
 **Browser-Helfer:** Es gibt zusätzlich eine private Browser-Erweiterung, die angezeigte Preise übernimmt. Sie ist nicht Teil dieses Repos,
 weil die Nutzungsbedingungen von bahn.de automatisches Auslesen verbieten. Hinweise in der Oberfläche auf den Helfer kannst du ignorieren.
+
+## Wie aktuell sind die Preise?
+
+| Preis | Alter bei einer neuen Suche | vor dem Buchen |
+|---|---|---|
+| Flixbus, FlixTrain | höchstens 10 Minuten | wird beim Aufklappen der Fahrkarte neu geprüft |
+| Flüge von Kiwi.com | höchstens 10 Minuten | wird beim Aufklappen der Fahrkarte neu geprüft |
+| Flüge von Google (SerpApi) | höchstens 3 Stunden, jede Abfrage kostet Kontingent | Uhrzeit steht dabei, auf Google Flights nachsehen |
+| Fähren | höchstens 15 Minuten | auf Ferryhopper nachsehen |
+| Unterkünfte (SerpApi) | 24 Stunden, einstellbar ab 12 | beim Anbieter nachsehen |
+| DB | geschätzt („ca.“) | auf bahn.de nachsehen und eintragen |
+
+Beim Aufklappen fragt die App nach, wenn der Preis älter als 5 Minuten ist („Nochmal prüfen“ geht jederzeit). Hat sich der Preis geändert,
+stehen der neue und der alte da. Bietet Flixbus oder Kiwi die Fahrt nicht mehr an, rutscht sie ans Ende der Liste.
+Antwortet ein Anbieter bei der Suche nicht, nimmt die App seinen letzten Preis, wenn er höchstens 6 Stunden alt ist, und zeigt dessen Uhrzeit.
+Preiskalender, „Wohin für wenig Geld?“ und „Langen Zeitraum durchsuchen“ dürfen bis zu 3 Stunden alt sein, weil sie viele Tage auf einmal abfragen. „Stand“ nennt dort den ältesten Preis.
+
+**Ist der günstigste Preis wirklich der günstigste?** Verglichen werden echte Preise von Flixbus, Kiwi, Google und Fähren mit geschätzten Bahnpreisen.
+Könnte ein Zug laut Schätzung billiger sein als das günstigste Ticket mit echtem Preis, steht das über der Liste, zusammen mit den Links zu bahn.de.
+Trägst du den Preis ein, sortiert die App neu. Es gilt immer der Preis, den der Anbieter beim Bezahlen zeigt.
 
 ## Wie es sucht
 
@@ -138,7 +159,7 @@ Beim KI-Befehl `ask` übernimmt Claude, was du im Satz sagst; alles andere kommt
 | Fahrpläne | Kontaktangabe | Transitous (offene Fahrplandaten, nicht-kommerziell). Deine E-Mail als `contact` in `reise.config.json` oder unter „Weitere Einstellungen“. |
 | DB-Preise | keiner | von Hand eintragen (siehe oben). Die DB selbst wird nicht abgefragt. |
 | Flixbus | keiner | inoffizielle Such-API der Flix-App, kann sich ändern |
-| Flüge | keiner | Kiwi.com-Suchserver (kostenlos, Prototyp ohne veröffentlichte Limits; 6 h zwischengespeichert). |
+| Flüge | keiner | Kiwi.com-Suchserver (kostenlos, Prototyp ohne veröffentlichte Limits, deshalb langsam abgefragt). |
 | Flüge (Gegenprobe) und Unterkünfte | `SERPAPI_KEY` | optional, kostenlos 250 Suchen/Monat auf serpapi.com. Zähler und Limit: `maxFlightSearchesPerMonth`. |
 | Tipp „an anderen Tagen billiger“ | `TRAVELPAYOUTS_TOKEN` | optional, kostenloses Konto auf travelpayouts.com |
 | KI (`ask`) | `ant auth login` oder `ANTHROPIC_API_KEY` | nur für den `ask`-Befehl nötig |
@@ -146,12 +167,12 @@ Beim KI-Befehl `ask` übernimmt Claude, was du im Satz sagst; alles andere kommt
 Die Schlüssel trägst du unter **Einstellungen → Zugänge** ein. Die App schreibt sie in die Datei `.env` neben dem
 Programm und zeigt danach nur noch „gesetzt“ an. Andere Zeilen in der `.env` bleiben erhalten, und von Hand eintragen geht weiterhin.
 
-Fahrpläne werden 24 h, Flüge 6–12 h in `.cache/` gespeichert, ein zweiter Lauf ist also viel schneller.
+Fahrpläne werden 24 h in `.cache/` gespeichert, ein zweiter Lauf ist also viel schneller. Wie lange Preise gelten, steht oben unter „Wie aktuell sind die Preise?“.
 
 ## Grenzen
 
 - Getrennte Tickets: Verpasst du wegen des D-Ticket-Zubringers den Fernzug, gilt die Zugbindung nicht automatisch als aufgehoben. Der Puffer ist einstellbar.
-- Sparpreise ändern sich ständig, das Tool zeigt den Stand der Abfrage.
+- Sparpreise ändern sich ständig, bei jedem Preis steht, von wann er ist. Echte DB-Preise kann die App nicht selbst abrufen.
 - Flugpreise sind ohne Aufgabegepäck (was inklusive ist, steht bei jeder Verbindung).
 - Kiwi kombiniert teils getrennte Flugtickets; bei Verspätung gibt es dann keinen Anschlussschutz der Airline.
 - WESTbahn, FlixTrain und Flughafen-Expressbusse gelten nicht mit dem D-Ticket und werden dort nicht eingeplant.

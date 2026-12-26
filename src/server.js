@@ -27,6 +27,7 @@ import * as transitous from './providers/transitous.js';
 import {addPrices, handPreisLoeschen, pricesSince} from './prices.js';
 import {cacheAufraeumen, cacheGroesse} from './cache.js';
 import {listeAlarme, neuerAlarm, loescheAlarm, pruefeAlarme} from './alarm.js';
+import {pruefAngaben, pruefePreis} from './preispruefung.js';
 import {vorschlaege, laender, staedteIn, ortInfo, stadtName} from './places.js';
 import * as flights from './providers/flights.js';
 import {staysSauber} from './unterkunft-extra.js';
@@ -355,6 +356,13 @@ async function anfrage(req, res) {
 			const added = addPrices(body.items, new Date().toISOString(), {hand: vonSeite});
 			if (added) console.log(`${added} Preise von bahn.de übernommen`);
 			return send(res, 200, {ok: true, added});
+		}
+		// Eine Fahrt vor dem Buchen noch einmal beim Anbieter nachfragen (nur von der eigenen Seite)
+		if (req.method === 'POST' && url.pathname === '/api/preis-pruefen') {
+			if (req.headers.origin !== `http://${req.headers.host}`) return send(res, 403, {error: 'nicht erlaubt'});
+			const x = pruefAngaben(await readBody(req));
+			if (!x) return send(res, 400, {error: 'Angaben zur Fahrt fehlen'});
+			try { return send(res, 200, await pruefePreis(x)); } catch (e) { return send(res, 502, {error: e.message}); }
 		}
 		if (req.method === 'POST' && url.pathname === '/api/prices/loeschen') {
 			if (req.headers.origin !== `http://${req.headers.host}`) return send(res, 403, {error: 'nicht erlaubt'});
