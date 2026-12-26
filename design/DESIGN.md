@@ -46,7 +46,7 @@ Raster von 4 px. Ecken 8 px bei Karten, 5 px bei Feldern und Knöpfen, sonst eck
 
 - Das Plakat richtet sich nach der Fensterhöhe (`--sicht`), damit „Verbindungen suchen“ ab 1001 px Breite immer ohne Scrollen zu sehen ist. Ändert sich die Höhe der Suchkarte, muss `--karte` angepasst werden (einmal normal, einmal für Fenster bis 820 px Höhe).
 - **Start:** Plakat, Suchkarte, Plakatwand „Mit dem Deutschlandticket“, Erklärung des Umsteige-Tricks, Plakatwand „Weiter weg“.
-- **Ergebnisse:** niedrigeres Plakat, links die Filter (ab 1001 px Breite fest daneben), rechts die drei besten Fahrten als Sortierung, darunter die Fahrkarten. Nach den besten drei steht eine Trennzeile, die sagt, wonach der Rest sortiert ist.
+- **Ergebnisse:** niedrigeres Plakat, die Suchkarte schrumpft auf die Suchzeile, links die Filter (ab 1001 px Breite fest daneben), rechts die drei besten Fahrten als Sortierung, darunter die Fahrkarten. Nach den besten drei steht eine Trennzeile, die sagt, wonach der Rest sortiert ist.
 - **„Wohin für wenig Geld?“** braucht nur den Startort. Solange es offen ist, macht der Rest der Suchkarte Platz.
 - Breiten: 1100, 1000, 800, 700 und 420 px. Geprüft wird von 320 bis 1440 px, waagerechtes Scrollen gibt es nirgends.
 
@@ -54,12 +54,16 @@ Raster von 4 px. Ecken 8 px bei Karten, 5 px bei Feldern und Knöpfen, sonst eck
 
 - **Plakat:** Foto, Schleier in der Plakatfarbe, Ortsname, Bildnachweis. Der Nachweis nennt immer das Motiv, damit bei Zielen ohne eigenes Foto klar ist, was man sieht.
 - **Fahrkarte:** Zeiten, Streckenband, Preis auf dem Abriss. Der Abriss der besten Verbindung ist gelb, bei 0 € blau. Fahrten mit gleicher Strecke und gleichem Preis stehen in einer Karte, die Abfahrten darunter lassen sich umschalten. Höchstens ein Wort als Auszeichnung („Am günstigsten“, „Am schnellsten“). Geschätzte Preise beginnen mit „ca.“.
+- **Kaufzeile** (`kaufZeile`): Kauft man genau ein Ticket und der Rest geht mit dem D-Ticket, steht das schon auf der zugeklappten Karte: „Kaufen: Duisburg bis München, Rest mit D-Ticket“. Das Quadrat davor hat die Farbe des Tickets. Die Zeile ersetzt dort die Reiseart („Bahn + D-Ticket“).
+- **Stationsnamen** (`namenEntwirren`): immer eine Zeile, immer in Fahrtrichtung. Wird es eng, rücken sie zur Seite, dann fällt „Hbf“ weg, zuletzt ein Halt in der Mitte.
+- **Suchzeile:** Nach dem Start der Suche steht statt des Formulars nur Strecke, Tag, Zeit und Personen da. „Suche ändern“ öffnet das Formular (`body.formular-offen`), „Zuklappen“ schließt es. Fehlt eine Angabe, bleibt es offen.
+- **Angaben am Handy:** Zeiten, Personen, BahnCard und Gepäck stehen bis 700 px in einer Zeile („Ab 5 Uhr, 1 Person, keine BahnCard“) und klappen beim Antippen auf. Das Deutschlandticket bleibt immer sichtbar.
 - **Streckenband:** ein Abschnitt je Fahrt, Farbe nach Ticket. Die Bänder einer Liste haben denselben Maßstab: Die längste Fahrt füllt die Breite, kürzere enden früher (`bandAnteil`, mindestens 46 %, am Handy 62 %). So sieht man vor dem Lesen, was schnell geht.
 - **Fähre:** gelb wie jedes Ticket, das man kauft, dazu eine Welle im Band (`.faehre`). Eine fünfte Farbe wäre neben Blau und Violett bei Farbsehschwäche nicht zu unterscheiden.
 - **Echtzeit:** Das Gleis steht als kleines Schild hinter dem Zug. Verspätung heißt „12 min später, geplant 05:55“, rot erst ab 5 min. Kommt die ganze Reise 5 min oder mehr zu spät an, steht das schon auf der zugeklappten Karte. Was ausfällt, steht immer ganz unten, durchgestrichen, mit grauem Band und „Fällt aus“ statt Preis, ohne Knopf zum Kaufen. Es zählt nirgends als günstigster Preis.
 - **Knapper Umstieg:** ein grauer Hinweis auf der Karte, die Erklärung steht nur einmal, im Schritt: Minuten, von welchem Gleis zu welchem, und wie oft der Zug davor laut DB-Statistik zu spät kommt.
 - **Neuer Tag:** Beginnt unterwegs ein neuer Tag, steht das Datum als eigene Zeile über den Zügen, nicht als „(+1)“ hinter jeder Uhrzeit.
-- **Schalter:** gewählt heißt überall dunkle Fläche (`--gedrueckt` oder `--tinte`), bei Tagen, Arten, Fahrten und Zielen auf der Karte. Blau bleibt Links und Fokus, Gelb bleibt der beste Preis.
+- **Schalter:** gewählt heißt überall dunkle Fläche mit Häkchen innen, nie über den Rand hinaus (`--gedrueckt` oder `--tinte`), bei Tagen, Arten, Fahrten und Zielen auf der Karte. Blau bleibt Links und Fokus, Gelb bleibt der beste Preis.
 - **Sortierung:** drei Felder „Am günstigsten“, „Beste Mischung“, „Am schnellsten“, jedes mit Preis und Dauer seiner besten Fahrt. „Beste Mischung“ zeigt zuerst je Reiseart die beste. Die Liste beginnt mit 10 Karten.
 - **Buchen-Knopf:** einer je Fahrkarte, in der Farbe des Tickets, das man kauft. Alle anderen Links daneben sind Textlinks mit „↗“.
 - **Reiseart:** eine Wahl aus „Nur hin“, „Hin & zurück“, „Rundreise“. Felder, die zur gewählten Reiseart nicht gehören, verschwinden.

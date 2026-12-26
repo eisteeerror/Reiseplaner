@@ -89,7 +89,7 @@
 :root[data-thema=nacht] { color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--grund); transition: background-color var(--t-ui); }
-body.ergebnis { --sicht: clamp(150px, 26vh, 244px); --kulisse: calc(var(--sicht) + var(--ueberlapp)); }
+body.ergebnis { --sicht: clamp(150px, 26vh, 244px); --ueberlapp: 36px; --kulisse: calc(var(--sicht) + var(--ueberlapp)); }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--fokus); outline-offset: 2px; }
@@ -148,6 +148,19 @@ body.ergebnis .plakat .foto-nachweis { grid-column: 1 / -1; }
 
 /* ---------- Suchkarte ---------- */
 .suchkarte { position: relative; background: var(--flaeche); border-radius: var(--r); box-shadow: 0 8px 24px -6px var(--schatten); padding: 18px 26px 22px; } /* endet über der Überschrift darunter, sonst liegt der Schatten nachts auf ihr */
+/* Nach der Suche: nur noch die Reise in einer Zeile, das Formular kommt mit „Suche ändern“ zurück */
+.suchzeile { display: none; align-items: center; gap: 8px 18px; }
+.suchzeile-reise { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; }
+.suchzeile b { font: 700 27px/1.15 var(--cond); overflow-wrap: anywhere; text-wrap: balance; }
+.suchzeile-reise span { color: var(--leise); }
+.suchzeile > button { flex: none; }
+.suchzeile .knopf-leise { min-height: 44px; font-weight: 600; }
+body.ergebnis:not(.formular-offen) .suchkarte { padding-top: 14px; padding-bottom: 14px; }
+body.ergebnis:not(.formular-offen) .suchkarte > :not(.suchzeile) { display: none; }
+body.ergebnis:not(.formular-offen) .suchzeile { display: flex; }
+body:not(.aus-wohin) #szZiele, body:not(.ergebnis) #szZu { display: none; }
+#szZu { min-height: 44px; }
+.angaben-knopf { display: none; }
 .zeile-art { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; margin-bottom: 16px; }
 .verkehr { margin-left: auto; }
 /* Eine Reiseart, mehrere Verkehrsmittel: Die Einfachauswahl sieht deshalb anders aus als die Schalter mit Häkchen */
@@ -156,7 +169,7 @@ body.ergebnis .plakat .foto-nachweis { grid-column: 1 / -1; }
 .reiseart input, .einr-janein input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
 .reiseart span { display: flex; align-items: center; justify-content: center; min-height: 36px; padding: 4px 16px; border-radius: 3px; font-size: 15px; font-weight: 600; color: var(--leise); }
 .reiseart input:hover + span { color: var(--tinte); }
-.reiseart input:checked + span { background: var(--flaeche); color: var(--tinte); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+.reiseart input:checked + span { background: light-dark(#fff, #2b4557); color: var(--tinte); box-shadow: 0 1px 3px rgba(0,0,0,.18); }
 .reiseart input:focus-visible + span, .einr-janein input:focus-visible + span { outline: 3px solid var(--fokus); outline-offset: 1px; }
 
 .zeile1 { display: grid; grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr) 128px 128px; gap: 0 10px; align-items: end; }
@@ -220,14 +233,13 @@ body.ergebnis .plakat .foto-nachweis { grid-column: 1 / -1; }
 .schalter { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .schalter label { position: relative; max-width: 100%; }
 .schalter input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 1; }
-.schalter span { position: relative; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px 6px 12px; border: 1px solid var(--linie); border-radius: var(--r-klein); background: var(--flaeche); font-size: 15px; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
+.schalter label > span { position: relative; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 30px 6px 12px; border: 1px solid var(--linie); border-radius: var(--r-klein); background: var(--flaeche); font-size: 15px; font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; }
 .schalter input:hover + span { border-color: var(--leise); }
 .schalter input:checked + span { background: var(--gedrueckt); border-color: var(--gedrueckt); color: var(--auf-farbe); }
-.schalter input:checked + span::after { content: ""; position: absolute; top: -6px; right: -6px; width: 17px; height: 17px; border-radius: 50%; border: 2px solid var(--flaeche); background: var(--gedrueckt) center / 11px no-repeat; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.3l2.4 2.4 4.6-5' fill='none' stroke='white' stroke-width='1.8'/%3E%3C/svg%3E"); }
+.schalter input:checked + span::after { content: ""; position: absolute; top: 50%; right: 9px; width: 14px; height: 14px; margin-top: -7px; background: center / 14px no-repeat; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.3l2.4 2.4 4.6-5' fill='none' stroke='white' stroke-width='1.8'/%3E%3C/svg%3E"); }
 :root[data-thema=nacht] .schalter input:checked + span::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.3l2.4 2.4 4.6-5' fill='none' stroke='%230d1a24' stroke-width='1.8'/%3E%3C/svg%3E"); }
 .schalter input:focus-visible + span { outline: 3px solid var(--fokus); outline-offset: 2px; }
-.dt-schalter input:checked + span, .dt-schalter input:checked + span::after { background-color: var(--dt); border-color: var(--dt); }
-.dt-schalter input:checked + span::after { border-color: var(--flaeche); }
+.dt-schalter input:checked + span { background-color: var(--dt); border-color: var(--dt); }
 
 .zeile3 { display: flex; align-items: flex-end; gap: 12px 16px; flex-wrap: wrap; margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--linie-zart); }
 select.bc { height: 40px; max-width: 100%; border: 1px solid var(--linie); border-radius: var(--r-klein); padding: 0 10px; background: var(--flaeche); font-size: 15px; }
@@ -808,12 +820,12 @@ main { min-width: 0; }
 .band-linie .warten { top: 5px; height: 2px; background: repeating-linear-gradient(90deg, var(--warten) 0 4px, transparent 4px 7px); }
 .band-linie .halt { top: -3px; width: 17px; height: 17px; margin-left: -8.5px; border-radius: 50%; background: var(--flaeche); border: 3px solid var(--tinte); z-index: 1; }
 .band-linie .umstieg { top: 1px; width: 2px; height: 9px; margin-left: -1px; background: var(--flaeche); }
-.band-namen { position: relative; overflow-x: clip; height: 22px; margin-top: 8px; font-size: 14px; }
-.band-namen.zwei { height: 42px; }
-.band-namen span { position: absolute; top: 0; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transform: translateX(-50%); }
-.band-namen span.erst { transform: none; }
-.band-namen span.letzt { transform: translateX(-100%); }
-.band-namen span.unten { top: 20px; }
+.band-namen { position: relative; height: 22px; margin-top: 8px; font-size: 14px; }
+.band-namen span { position: absolute; top: 0; white-space: nowrap; }
+.kaufzeile { display: flex; gap: 8px; margin: 6px 0 0; font-size: 16px; line-height: 1.35; }
+.kaufzeile .ticket { flex: none; width: 12px; height: 12px; margin-top: 5px; border-radius: 2px; }
+.kaufzeile b { font-weight: 600; }
+.kaufzeile .ganz { white-space: nowrap; }
 .eckdaten { display: flex; flex-wrap: wrap; gap: 3px 16px; margin-top: 7px; font-size: 15px; color: var(--leise); }
 .eckdaten .auf-zu { display: none; }
 .auf-zu { color: var(--dt); font-size: 14px; font-weight: 600; white-space: nowrap; }
@@ -1155,8 +1167,9 @@ main { min-width: 0; }
 	.paket-reise > :nth-child(4) { grid-column: 3; grid-row: 1; }
 }
 @media (max-width: 700px) {
-	:root { --rahmen: 8px; --sicht: 296px; --ueberlapp: 34px; }
-	body.ergebnis { --sicht: 216px; }
+	:root { --rahmen: 8px; --sicht: 208px; --ueberlapp: 34px; }
+	body.ergebnis { --sicht: 168px; --ueberlapp: 24px; }
+	body:not(.einrichten) #plakatText { display: none; } /* die Schalter darunter sagen dasselbe */
 	.kopf { gap: 2px; padding: 0 2px; }
 	.kopf-knopf.marke-app { font-size: 23px; }
 	.kopf-knopf { position: relative; gap: 6px; padding: 0 9px; }
@@ -1170,16 +1183,26 @@ main { min-width: 0; }
 	.plakat p { font-size: 16px; }
 	.plakat .foto-nachweis { text-align: left; margin-top: 6px; font-size: 13px; }
 	.suchkarte { padding: 14px 14px 18px; }
-	.zeile-art { gap: 8px; margin-bottom: 14px; }
+	.suchzeile { flex-wrap: wrap; }
+	.suchzeile b { font-size: 23px; }
+	.suchzeile #szZiele { order: 3; min-height: 44px; }
+	.zeile-art { display: grid; grid-template-columns: 3fr 1fr; gap: 10px 8px; margin-bottom: 12px; }
 	.reiseart, .verkehr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+	.reiseart { grid-column: 1 / -1; }
 	.reiseart span { min-height: 42px; padding: 4px 6px; }
 	.verkehr { gap: 8px; margin: 0; }
-	.verkehr span { justify-content: center; min-height: 44px; padding: 6px 4px; gap: 6px; }
+	.zeile-art .schalter label > span { flex-direction: column; justify-content: center; min-height: 58px; padding: 6px 2px; gap: 3px; font-size: 14px; white-space: nowrap; }
+	.zeile-art .schalter input:checked + span::after { top: 5px; right: 5px; margin: 0; }
 	.unterkunft-schalter { order: 1; width: 100%; }
+	.unterkunft-schalter .mit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 	.unterkunft-schalter label, .zeile3 .dt-schalter label { width: 100%; }
 	.zeile3 { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; }
 	.zeile3 .bc { width: 100%; }
-	.zeile3 .dt-schalter, #gepaeckFeld, .los { grid-column: 1 / -1; }
+	.zeile3 .dt-schalter, #gepaeckFeld, .los, .zeitpaar, .angaben-knopf { grid-column: 1 / -1; }
+	.angaben-knopf { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 0; border: 0; background: none; text-align: left; font-size: 15px; line-height: 1.3; }
+	.angaben-knopf > span:first-child { flex: 1; }
+	.angaben-knopf[aria-expanded=false] ~ :is(.zeitpaar, .extra:not(.dt-schalter)) { display: none; }
+	.angaben-knopf[aria-expanded=true] .auf-zu::after { transform: translateY(1px) rotate(225deg); }
 	.einrichtung { padding: 2px 0; }
 	.einr-los { flex-wrap: wrap; }
 	.einr-los .form-fehler { flex-basis: 100%; }
@@ -1195,9 +1218,9 @@ main { min-width: 0; }
 	.suchen { width: 100%; }
 	.kal-knopf { padding: 0; gap: 5px; font-size: 14px; }
 	.kal-knopf .ikon { width: 16px; height: 16px; }
-	.tage-helfer { justify-content: space-between; gap: 0 10px; }
 	.rt-wahl { flex-basis: 100%; }
-	#tageInfo { flex-basis: 100%; }
+	#tageInfo { flex-basis: 100%; order: 1; }
+	.tage-kopf .tage-helfer { flex: 1; justify-content: flex-end; gap: 0 14px; }
 	.kal-kopf { flex-wrap: wrap; }
 	.kal-kopf h3 { min-width: 0; flex: 1; }
 	.kal-kopf .kal-art { order: -1; flex-basis: 100%; }
@@ -1241,12 +1264,14 @@ main { min-width: 0; }
 	.fahrt.lampe .fahrt-kopf > .preis { border-bottom-left-radius: var(--r-klein); }
 	.preis small { font-size: 13px; }
 	.preis > .auf-zu { display: none; }
-	.eckdaten .auf-zu { display: inline; margin-left: auto; font-size: 15px; }
+	.eckdaten { gap: 3px 10px; font-size: 14px; }
+	.eckdaten .auf-zu { display: inline; margin-left: auto; padding-right: 2px; }
 	.preis b.pruefen { font-size: 20px; white-space: nowrap; }
 	.fahrt-kopf .preis { max-width: 168px; }
 	.zeitpunkt.an { white-space: nowrap; }
 	.fahrt-kopf > .band-zelle { grid-column: 1 / -1; grid-row: 2; padding: 6px 14px 14px; }
 	.fahrt-detail { padding: 2px 14px 16px; }
+	.schritt .schritt-titel .ticket { display: table; margin: 0 0 4px; } /* Ticket über der Strecke, sonst bricht der Ortsname um */
 	.hinweis.aa summary { flex-wrap: wrap; }
 	.hinweis.aa summary .ikon { align-self: start; }
 	.aa-satz { flex-basis: calc(100% - 40px); }
@@ -1350,7 +1375,12 @@ main { min-width: 0; }
 			<p id="plakatText">Bahn, Fernbus und Flug im Vergleich. Dein Deutschlandticket ist eingerechnet.</p>
 			<p class="foto-nachweis" id="fotoNachweis"></p>
 		</div>
-		<div class="suchkarte">
+		<div class="suchkarte" id="suchkarte">
+		<div class="suchzeile" id="suchzeile">
+			<div class="suchzeile-reise"><b id="szStrecke"></b><span id="szDaten"></span></div>
+			<button type="button" class="text-knopf" id="szZiele"><svg class="ikon" aria-hidden="true"><use href="#i-kompass"/></svg>Andere Ziele</button>
+			<button type="button" class="knopf-leise" id="szAendern">Suche ändern</button>
+		</div>
 		<section class="einrichtung" id="einrichtung" hidden aria-labelledby="einrTitel">
 			<h2 id="einrTitel">Einmal einrichten, dann suchen</h2>
 			<div class="einr-felder">
@@ -1378,7 +1408,7 @@ main { min-width: 0; }
 				<label><input type="radio" name="reiseart" value="rund"><span>Rundreise</span></label>
 			</div>
 			<input type="checkbox" id="roundTrip" hidden><input type="checkbox" id="rundreise" hidden>
-			<div class="schalter unterkunft-schalter"><label title="Hin- und Rückreise mit Hotel, Hostel oder Ferienwohnung zusammen vergleichen"><input type="checkbox" id="stays"><span><svg class="ikon" aria-hidden="true"><use href="#i-bett"/></svg>Mit Unterkunft</span></label></div>
+			<div class="schalter unterkunft-schalter"><label title="Hin- und Rückreise mit Hotel, Hostel oder Ferienwohnung zusammen vergleichen"><input type="checkbox" id="stays"><span><svg class="ikon" aria-hidden="true"><use href="#i-bett"/></svg><span class="wort"><span class="mit">Mit </span>Unterkunft</span></span></label></div>
 			<div class="schalter verkehr" role="group" aria-label="Verkehrsmittel">
 				<label><input type="checkbox" name="modes" value="rail"><span><svg class="ikon" aria-hidden="true"><use href="#i-bahn"/></svg>Bahn</span></label>
 				<label><input type="checkbox" name="modes" value="bus"><span><svg class="ikon" aria-hidden="true"><use href="#i-bus"/></svg>Fernbus</span></label>
@@ -1390,7 +1420,7 @@ main { min-width: 0; }
 			<div class="ort"><div class="ort-kopf"><label for="origin">Von</label><button type="button" class="text-knopf" id="standort"><svg class="ikon" aria-hidden="true"><use href="#i-standort"/></svg>Mein Standort</button></div><input type="text" id="origin" placeholder="Stadt oder Bahnhof" required></div>
 			<button type="button" class="tausch" id="swap" title="Start und Ziel tauschen" aria-label="Start und Ziel tauschen"><svg class="ikon" aria-hidden="true"><use href="#i-tausch"/></svg></button>
 			<div class="ort nach"><div class="ort-kopf"><label for="destination" id="nachTitel">Nach</label><button type="button" class="text-knopf" id="wohinKnopf" aria-expanded="false" aria-controls="wohin"><svg class="ikon" aria-hidden="true"><use href="#i-kompass"/></svg>Wohin für wenig Geld?</button></div><input type="text" id="destination" placeholder="Stadt oder Bahnhof" required></div>
-			<div class="zeitpaar">
+			<div class="zeitpaar" id="zeitpaar">
 				<div class="zeit"><label for="earliest" id="abTitel">Abfahrt ab</label><input type="time" id="earliest"></div>
 				<div class="zeit"><label for="latestArrival">Ankunft bis</label><input type="time" id="latestArrival"></div>
 				<div class="zeit" id="rueckAbFeld" hidden><label for="rueckAb">Zurück ab</label><input type="time" id="rueckAb"></div>
@@ -1476,7 +1506,8 @@ main { min-width: 0; }
 			<span class="feld-titel" id="serpInfo"></span>
 		</div>
 
-		<div class="zeile3">
+		<div class="zeile3" id="zeile3">
+			<button type="button" class="angaben-knopf" id="angabenKnopf" aria-expanded="false" aria-controls="zeile3"><span id="angabenKurz"></span><span class="auf-zu" aria-hidden="true">Ändern</span></button>
 			<div class="extra personen" title="Preise gelten pro Person, die Summe steht darunter."><label class="feld-titel" for="adults">Personen</label>
 				<span class="zahl-feld"><button type="button" id="adultsMinus" aria-label="weniger Personen">−</button><input type="number" id="adults" min="1" max="9" value="1"><button type="button" id="adultsPlus" aria-label="mehr Personen">+</button></span></div>
 			<div class="extra" id="bcFeld"><label class="feld-titel" for="bahncard">BahnCard</label>
@@ -1494,6 +1525,7 @@ main { min-width: 0; }
 				<select class="bc" id="ohneDticket"><option value="0">keiner</option></select></div>
 			<div class="los">
 				<span class="form-fehler" id="formFehler" role="alert"></span>
+				<button type="button" class="knopf-leise" id="szZu">Zuklappen</button>
 				<button type="submit" class="suchen" id="go">Verbindungen suchen</button>
 			</div>
 		</div>
@@ -2982,6 +3014,7 @@ function fill(values) {
 	reiseartZeigen();
 	buildAdvanced(values);
 	updateVot();
+	angabenKurz();
 }
 
 // Hin und zurück: Zeitraum und Nächte aus der Datenwahl ableiten. Gibt auch die Meldung für die Zeile unter den Feldern zurück.
@@ -3112,6 +3145,7 @@ function kopfKnoepfe(alarm = false) {
 /* ---------- Ist die Anzeige noch aktuell? ---------- */
 const suchTeil = (q) => JSON.stringify(Object.fromEntries(Object.entries(q).filter(([k]) => !LIVE.includes(k))));
 function markStale() {
+	angabenKurz();
 	if (!lastQ) return;
 	const q = collect();
 	const msgs = [];
@@ -3194,7 +3228,7 @@ function band(o, laengste) {
 		else if (gruppen[i + 1].from !== g.to) halte.push({p: pos(g.arr), name: g.to});
 	});
 	halte.forEach(h => linie.push(el('span', {class: 'halt', style: `left:${h.p}%`})));
-	// Namen: Platzierung (oben/unten/weg) macht namenEntwirren() nach dem Einfügen anhand der echten Textbreite.
+	// Namen: namenEntwirren() rückt sie nach dem Einfügen anhand der echten Textbreite zurecht.
 	// Transitous nennt manche Halte nur „Hauptbahnhof“: dann den Ortsnamen der Suche zeigen
 	const allgemein = /^(Hauptbahnhof|Hbf|Bahnhof)$/i;
 	if (last && halte.length) {
@@ -3202,9 +3236,8 @@ function band(o, laengste) {
 		if (allgemein.test(kurz(halte[0].name).trim())) halte[0].name = von.name;
 		if (allgemein.test(kurz(halte.at(-1).name).trim())) halte.at(-1).name = nach.name;
 	}
-	const namen = halte.map((h, i) => el('span', {class: [i === 0 && 'erst', i === halte.length - 1 && 'letzt'].filter(Boolean).join(' '), style: `left:${h.p}%`, title: h.name}, kurz(h.name)));
-	const zweiReihen = false;
-	const anteil = bandAnteil(o, laengste), streifen = el('div', {class: 'band', 'aria-hidden': 'true'}, el('div', {class: 'band-linie'}, linie), el('div', {class: 'band-namen' + (zweiReihen ? ' zwei' : '')}, namen));
+	const namen = halte.map((h) => el('span', {style: `left:${h.p}%`, 'data-p': h.p, title: h.name}, kurz(h.name)));
+	const anteil = bandAnteil(o, laengste), streifen = el('div', {class: 'band', 'aria-hidden': 'true'}, el('div', {class: 'band-linie'}, linie), el('div', {class: 'band-namen'}, namen));
 	return anteil === 100 ? streifen : el('div', {class: 'band-lauf kuerzer', style: `--anteil:${anteil}%`}, streifen);
 }
 /* ---------- Weicher Rand ---------- */
@@ -3224,31 +3257,26 @@ function weicherRand(b) {
 const reduziert = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let neuAnzeigen = false;
 const kannGleiten = () => !reduziert && typeof document.startViewTransition === 'function';
-/** Stationsnamen am Streckenband: nach echter Textbreite oben, sonst unten, sonst ausblenden (Start und Ziel bleiben immer). */
+/**
+ * Stationsnamen am Streckenband: immer in einer Zeile und in Fahrtrichtung. Jeder Name sucht den Platz unter seinem Halt,
+ * drängt er sich, rückt er nach rechts oder links. Reicht die Breite nicht, fällt erst „Hbf“ weg, dann der Halt, dem am meisten Platz fehlt.
+ */
 function namenEntwirren(root = document) {
 	const boxen = [...root.querySelectorAll('.band-namen')].filter(b => b.children.length > 1);
-	for (const b of boxen) { b.classList.remove('zwei'); [...b.children].forEach((sp, i, a) => { sp.hidden = false; sp.classList.remove('unten'); if (i > 0 && i < a.length - 1) sp.classList.remove('erst', 'letzt'); }); }
-	const masse = boxen.map(b => [...b.children].map(sp => sp.getBoundingClientRect()));
-	const rahmen = boxen.map(b => b.getBoundingClientRect());
+	for (const b of boxen) for (const sp of b.children) { sp.hidden = false; sp.textContent = kurz(sp.title); }
+	const luecke = 12, messen = (b) => [...b.children].map(sp => sp.getBoundingClientRect().width);
+	const masse = boxen.map(b => ({band: b.clientWidth, platz: (b.closest('.band-lauf') || b).clientWidth, w: messen(b)}));
 	boxen.forEach((b, bi) => {
-		const sp = [...b.children], r = masse[bi].map(x => ({left: x.left, right: x.right, width: x.width})), kasten = rahmen[bi];
-		// Mittlere Namen, die über den Rand ragen, an ihrem Halt bündig ausrichten statt zentriert
-		for (let i = 1; i < r.length - 1; i++) {
-			const mitte = r[i].left + r[i].width / 2;
-			if (r[i].left < kasten.left) { sp[i].classList.add('erst'); r[i] = {left: mitte, right: mitte + r[i].width, width: r[i].width}; }
-			else if (r[i].right > kasten.right) { sp[i].classList.add('letzt'); r[i] = {left: mitte - r[i].width, right: mitte, width: r[i].width}; }
-		}
-		if (!r[0].width) return; // nicht sichtbar
-		const luecke = 10, frei = (liste, x) => liste.every(q => x.right + luecke <= q.left || x.left >= q.right + luecke);
-		const oben = [r[0]], unten = [];
-		const letzt = r.length - 1;
-		if (frei(oben, r[letzt])) oben.push(r[letzt]); else { unten.push(r[letzt]); sp[letzt].classList.add('unten'); }
-		for (let i = 1; i < letzt; i++) {
-			if (frei(oben, r[i])) oben.push(r[i]);
-			else if (frei(unten, r[i])) { unten.push(r[i]); sp[i].classList.add('unten'); }
-			else sp[i].hidden = true;
-		}
-		if (unten.length) b.classList.add('zwei');
+		const {band, platz} = masse[bi];
+		if (!band) return; // nicht sichtbar
+		let sp = [...b.children], w = masse[bi].w;
+		const passt = () => w.reduce((n, x) => n + x, 0) + luecke * (w.length - 1) <= platz;
+		if (!passt()) { for (const s of sp) s.textContent = ortsName(s.title); w = messen(b); }
+		while (!passt() && sp.length > 2) { const i = w.indexOf(Math.max(...w.slice(1, -1)), 1); sp[i].hidden = true; sp = sp.filter((_, k) => k !== i); w = w.filter((_, k) => k !== i); }
+		const links = sp.map((s, i) => { const x = Number(s.dataset.p) / 100 * band; return i === 0 ? x : i === sp.length - 1 ? x - w[i] : x - w[i] / 2; });
+		for (let i = 1; i < links.length; i++) links[i] = Math.max(links[i], links[i - 1] + w[i - 1] + luecke);
+		for (let i = links.length - 1, rand = platz; i >= 0; i--) { links[i] = Math.max(0, Math.min(links[i], rand - w[i])); rand = links[i] - luecke; }
+		sp.forEach((s, i) => { s.style.left = `${links[i]}px`; });
 	});
 }
 let entwirrTimer = null;
@@ -3466,7 +3494,7 @@ function schrittListe(o, {rueck = false} = {}) {
 		return el('li', {class: 'schritt'}, el('div', {},
 			el('p', {class: 'schritt-titel'}, el('span', {class: 'ticket ' + art}, was), `${kurz(g.from)} bis ${kurz(g.to)}`),
 			el('ul', {class: 'zuege'}, g.segs.flatMap(s => [neuerTag(s), el('li', {class: s.ausfall ? 'aus' : ''}, el('span', {class: 'zz'}, `${zeitSpanne(s)}${s.arrTz && s.arrTz !== TZ ? ' Ortszeit' : ''}`),
-				el('span', {}, el('span', {class: 'zug'}, `${zugName(s)}, ${kurz(s.from)} bis ${kurz(s.to)}`), echtzeitInfo(s), knappHier.has(s) && !s.ausfall ? umstiegsZeile(knappHier.get(s), o) : null))].filter(Boolean)))));
+				el('span', {}, el('span', {class: 'zug'}, g.segs.length > 1 ? `${zugName(s)}, ${kurz(s.from)} bis ${kurz(s.to)}` : zugName(s)), echtzeitInfo(s), knappHier.has(s) && !s.ausfall ? umstiegsZeile(knappHier.get(s), o) : null))].filter(Boolean)))));
 	}));
 }
 
@@ -3480,6 +3508,14 @@ function gesamtText(o) {
 	if (o.priceEstimate) return `pro Person, für ${n}: ca. ${Math.round(o.priceEstimate.lo * n + mit + (s?.lo || 0))}–${Math.round(o.priceEstimate.hi * n + mit + (s?.hi || 0))} €${zusatz}`;
 	return `pro Person, ${n} Personen${zusatz}`;
 }
+/** Der Kern des Spar-Tricks auf der zugeklappten Karte: welches eine Ticket man kauft. Nur wenn der Rest mit dem D-Ticket geht. */
+function kaufZeile(o) {
+	if (o.rueck || o.ausfall) return null;
+	const gruppen = ticketGruppen(o), kauf = gruppen.filter(g => tk(g.ticket) !== 'dt');
+	if (kauf.length !== 1 || gruppen.length < 2) return null;
+	const [g] = kauf, art = tk(g.ticket), ort = (n) => art === 'flug' ? ortsName(n).replace(/^Flughafen | Flughafen$/, '') : ortsName(n), was = {flix: o.kind === 'flixtrain' ? 'FlixTrain ' : 'Fernbus ', flug: 'Flug ', nacht: 'Nachtzug '}[art] || (g.segs[0].mode === 'ferry' ? 'Fähre ' : '');
+	return el('p', {class: 'kaufzeile'}, el('i', {class: 'ticket ' + art, 'aria-hidden': 'true'}), el('span', {}, 'Kaufen: ', el('b', {}, `${was}${ort(g.from)} bis ${ort(g.to)}`), ', ', el('span', {class: 'ganz'}, 'Rest mit D-Ticket')));
+}
 function fahrt(o, ctx) {
 	const k = keyOf(o);
 	const istOffen = offen.has(k);
@@ -3490,17 +3526,18 @@ function fahrt(o, ctx) {
 	const notes = o.notes.filter(n => !/^(Ticket nur|Flix ab|Nur Nahverkehr|Fällt laut Echtzeit aus)/.test(n) && !RISIKO_SATZ.test(n)); // steht schon in den Schritten
 	const ausfall = o.ausfall ? o.notes.find(n => /^Fällt laut Echtzeit aus/.test(n)) || 'Fällt laut Echtzeit aus.' : null, spaeter = o.ausfall ? 0 : spaeterDa(o);
 	const beste = ctx.rang === 0 && ctx.lampe && !o.ausfall;
+	const kaufen = kaufZeile(o);
 	const detailId = 'd' + Math.abs([...k].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7));
 
 	const aufZu = () => el('span', {class: 'auf-zu', 'aria-hidden': 'true'}, istOffen ? 'Zuklappen' : 'Details');
 	const kopf = el('button', {type: 'button', class: 'fahrt-kopf', 'aria-expanded': String(istOffen), 'aria-controls': detailId,
 		onclick: () => { offen.has(k) ? offen.delete(k) : offen.add(k); gleiten(); }},
 		el('div', {class: 'zeitpunkt'}, fmtTime(o.dep), ctx.mehrereTage || berlinTagVon(o.dep) !== o.day ? el('small', {}, fmtDayIso(berlinTagVon(o.dep))) : el('small', {class: 'nur-ab'}, 'ab')),
-		el('div', {class: 'band-zelle'}, band(o, ctx.laengste),
+		el('div', {class: 'band-zelle'}, band(o, ctx.laengste), kaufen,
 			el('div', {class: 'eckdaten'},
 				el('span', {class: 'num'}, o.rueck ? `Hin ${fmtDur(o.durationMin)}` : fmtDur(o.durationMin)),
 				el('span', {}, o.transfers === 0 ? 'ohne Umstieg' : `${o.transfers}× umsteigen`),
-				el('span', {}, KIND[o.kind] || o.kind),
+				kaufen ? null : el('span', {}, KIND[o.kind] || o.kind),
 				spaeter >= 5 ? el('b', {class: 'echtzeit spaet'}, `kommt heute ${spaeter} min später an`) : null,
 				umstiegsHinweis(o),
 				beste && !/ und /.test(ctx.marken?.get(o) || '') ? el('span', {class: 'lampe-text'}, ctx.lampe) : null,
@@ -3671,6 +3708,24 @@ const berlinTagVon = (iso) => TAG_FMT.format(new Date(iso));
 const GEPAECK_NAMEN = [['klein', 'Ohne Gepäck'], ['hand', 'Mit Handgepäck'], ['koffer', 'Mit Koffer']];
 // Steht oben im Fenster, sobald die Suchkarte aus dem Blick ist. Zeigt die gesuchte Reise, nicht das Formular.
 let karteSichtbar = true;
+/** Nach der Suche schrumpft das Formular auf die Suchzeile. Offen ist es auf der Startseite und nach „Suche ändern“. */
+function formularZeigen(auf) { document.body.classList.toggle('formular-offen', auf); }
+const uhr = (t) => `${t.replace(/^0/, '').replace(/:00$/, '')} Uhr`;
+/** Die Suche in Worten: für die Suchzeile, die Merkzeile und die eingeklappten Angaben am Handy. */
+const suchStrecke = (q) => q.trip ? `Rundreise ab ${q.origin}` : `${q.origin} nach ${q.destination}${q.roundTrip ? ' und zurück' : ''}`;
+function suchzeile(q) {
+	const tage = [...(q.days || [])].sort(), n = Number(q.adults) || 1;
+	const bis = q.roundTrip ? q.rtBis : q.stays && !q.trip ? q.returnDay : null, von = q.roundTrip ? q.rtFrom : tage[0];
+	$('szStrecke').textContent = zusammen(suchStrecke(q));
+	$('szDaten').textContent = [von && bis ? `${fmtDayIso(von)} bis ${fmtDayIso(bis)}` : bis ? `zurück am ${fmtDayIso(bis)}` : !von ? '' : q.trip || q.roundTrip ? `ab ${fmtDayIso(von)}` : tage.length > 1 ? `${tage.length} Tage ab ${fmtDayIso(von)}` : fmtDayIso(von),
+		q.earliest && `ab ${uhr(q.earliest)}`, q.latestArrival && `an bis ${uhr(q.latestArrival)}`, `${n} ${n === 1 ? 'Person' : 'Personen'}`].filter(Boolean).join(', ');
+}
+/** Am Handy stehen Zeiten, Personen, BahnCard und Gepäck in einer Zeile, bis man sie antippt. */
+function angabenKurz() {
+	const n = Number($('adults').value) || 1, wahl = (id) => $(id).selectedOptions[0]?.textContent || '';
+	$('angabenKurz').textContent = [$('earliest').value ? `Ab ${uhr($('earliest').value)}` : 'Abfahrt egal', $('latestArrival').value && `an bis ${uhr($('latestArrival').value)}`, !$('rueckAbFeld').hidden && $('rueckAb').value && `zurück ab ${uhr($('rueckAb').value)}`,
+		`${n} ${n === 1 ? 'Person' : 'Personen'}`, $('bahncard').value ? wahl('bahncard') : 'keine BahnCard', $('baggage').value !== 'klein' && !$('gepaeckFeld').hidden && wahl('baggage')].filter(Boolean).join(', ');
+}
 function merkzeile() {
 	$('merkzeile').hidden = !last || !lastQ || karteSichtbar || !document.body.classList.contains('ergebnis') || ($('go').disabled && !suchtNoch);
 	if (!last || !lastQ) return;
@@ -3678,7 +3733,8 @@ function merkzeile() {
 	const ab = last.rundreise?.abschnitte;
 	$('merkSumme').hidden = !ab || !$('merkSumme').textContent;
 	const datum = last.rundreise?.hinRueck && ab.length > 1 ? `${fmtDayIso(ab[0].tag)} bis ${fmtDayIso(ab[1].tag)}` : last.rundreise || lastQ.stays && lastQ.returnDay ? `ab ${fmtDayIso(tage[0])}` : tage.length > 1 ? `${tage.length} Tage ab ${fmtDayIso(tage[0])}` : tage.length ? fmtDayIso(tage[0]) : '';
-	$('merkStrecke').textContent = lastQ.trip ? `Rundreise ab ${lastQ.origin}` : `${lastQ.origin} nach ${lastQ.destination}${lastQ.roundTrip ? ' und zurück' : ''}`;
+	$('merkStrecke').textContent = suchStrecke(lastQ);
+	if (!$('go').disabled) suchzeile(lastQ);
 	$('merkDaten').textContent = [datum, n > 1 ? `${n} Personen` : '', suchtNoch ? 'die Suche läuft noch' : ''].filter(Boolean).join(', ');
 }
 /** Die Liste wird bei jeder Änderung neu gebaut. Wer mit der Tastatur bedient, bleibt danach auf demselben Knopf. */
@@ -3700,6 +3756,7 @@ function zeichnen() {
 	if (!last) return;
 	$('neueTreffer').hidden = true;
 	if (ansichtFuer !== lastQ) { ansichtFuer = lastQ; zeigeAnz = 10; gruppeWahl = new Map(); echtOffen = false; }
+	if (!document.body.classList.contains('ergebnis')) formularZeigen(false); // neu geladen oder „Zurück zu den letzten Ergebnissen“
 	document.body.classList.add('ergebnis'); document.body.classList.remove('ohne-treffer');
 	merkzeile();
 	if (last.rundreise) { $('staedteFilter').hidden = true; return zeichneRundreise(last.rundreise); }
@@ -3739,7 +3796,7 @@ function zeichnen() {
 	// Beim Gepäckvergleich ändert sich der günstigste Preis nicht, wenn Bus oder Bahn vorn liegen: kurz sagen, warum
 	if (guenstig && mitVarianten && guenstig.kind !== 'flug') satz.push(guenstig.kind === 'flix' ? ' Im Fernbus sind Handgepäck und ein Koffer inklusive.' : ' In der Bahn ist Gepäck inklusive.');
 	const [vonN, nachN] = roh === last.options ? [last.origin.name, last.destination.name] : [last.destination.name, last.origin.name];
-	const kopf = el('div', {class: 'ergebnis-kopf'}, el('h2', {}, `${ortsName(vonN)} nach ${ortsName(nachN)}`), quelle.length ? el('div', {class: 'ergebnis-zeile'}, el('p', {}, satz), kopfKnoepfe(true)) : null);
+	const kopf = el('div', {class: 'ergebnis-kopf'}, el('h2', {class: 'sr'}, `${ortsName(vonN)} nach ${ortsName(nachN)}`), quelle.length ? el('div', {class: 'ergebnis-zeile'}, el('p', {}, satz), kopfKnoepfe(true)) : null);
 
 	const tagwahl = tage.length > 1 ? el('div', {class: 'tagwahl', role: 'group', 'aria-label': 'Reisetag'},
 		[['alle', 'Alle Tage', imRahmen], ...tage.map(t => [t, fmtDayIso(t, {weekday: 'short', day: 'numeric', month: 'numeric'}), imRahmen.filter(o => o.day === t)])]
@@ -3989,6 +4046,7 @@ function lastMinuteHinweis() {
 
 function startseite() {
 	document.body.classList.remove('ergebnis');
+	formularZeigen(true);
 	const t = (h, m) => `2026-01-01T${h}:${m}:00+01:00`;
 	const beispiel = {dep: t('06', '40'), arr: t('13', '05'), segments: [
 		{mode: 'regional', line: 'RE 7', from: 'Essen Hbf', to: 'Köln Hbf', dep: t('06', '40'), arr: t('07', '55'), ticket: 'D-Ticket'},
@@ -4161,6 +4219,7 @@ const kurzName = (n) => n.replace(/ Hbf$/, '');
 
 function search(ev) {
 	ev.preventDefault();
+	formularZeigen(true); // fehlt etwas, muss man das Feld sehen
 	const q = collect();
 	suchPersonen = Math.max(1, Number(q.adults) || 1);
 
@@ -4191,7 +4250,8 @@ function search(ev) {
 	const anz = suchAnzeige(q);
 	$('results').replaceChildren(anz.box); $('suchStand').replaceChildren(); $('neueTreffer').hidden = true; suchtNoch = false;
 	document.body.classList.add('ergebnis');
-	anz.box.scrollIntoView({block: 'start', behavior: ruhigScrollen()});
+	formularZeigen(false); suchzeile(q);
+	scrollTo({top: 0, behavior: ruhigScrollen()}); // Plakat, Suchzeile und Fortschritt passen zusammen ins Fenster
 	const ende = () => { document.title = 'Reiseplaner'; $('go').disabled = false; $('go').textContent = 'Verbindungen suchen'; };
 	const fehler = (text) => { ende(); anz.finish(); suchtNoch = false; $('suchStand').replaceChildren(); $('hinweise').replaceChildren(el('div', {class: 'hinweis fehler'}, text, ' ', el('button', {type: 'button', onclick: () => $('form').requestSubmit()}, 'Nochmal suchen'))); if (last) render(); else startseite(); };
 	const es = new EventSource('/api/plan?q=' + encodeURIComponent(JSON.stringify(q)));
@@ -4224,7 +4284,7 @@ function search(ev) {
 		if (liest && (neu || reiseDa)) { $('neueTreffer').textContent = reiseDa ? 'Rückfahrt und Unterkünfte zeigen' : `${neu === 1 ? 'Eine neue Verbindung' : `${neu} neue Verbindungen`} zeigen`; $('neueTreffer').hidden = false; merkzeile(); }
 		else render();
 		// Wer schon weitergescrollt hat, bleibt, wo er ist
-		return () => { if (erster && Math.abs(oben - 68) < 240) (fertig ? $('hinweise').firstElementChild ? $('hinweise') : $('results') : $('suchStand')).scrollIntoView({block: 'start'}); };
+		return () => { if (erster && innerWidth <= 1000 && scrollY < 240) (fertig ? $('hinweise').firstElementChild ? $('hinweise') : $('results') : $('suchStand')).scrollIntoView({block: 'start'}); };
 	};
 	es.addEventListener('teil', (e) => {
 		const daten = JSON.parse(e.data);
@@ -4239,7 +4299,7 @@ function search(ev) {
 		// Wochenende und Reisetag in der nächsten Woche: auf die Last-Minute-Sparpreise hinweisen
 		const w = naechsteWoche();
 		if (w && lastQ?.modes?.includes('rail') && (lastQ.days || []).some(d => d >= w.von && d <= w.bis))
-			$('hinweise').append(el('div', {class: 'hinweis'}, 'Nur bis Sonntag: Für Fahrten in der nächsten Woche verkauft die DB Last-Minute-Sparpreise ab 6,99 € im ICE und IC. ', el('a', {href: LASTMINUTE_URL, target: '_blank', rel: 'noopener noreferrer'}, 'Zum Angebot auf bahn.de')));
+			$('hinweise').append(el('div', {class: 'hinweis'}, 'Nur bis Sonntag: Last-Minute-Sparpreise der DB ab 6,99 € im ICE und IC für nächste Woche. ', el('a', {href: LASTMINUTE_URL, target: '_blank', rel: 'noopener noreferrer'}, 'Zum Angebot auf bahn.de')));
 		reisehinweisZeigen(last.zielLand);
 		hin();
 		if (document.hidden) document.title = 'Fertig: ' + $('merkStrecke').textContent;
@@ -4582,7 +4642,15 @@ async function init() {
 	$('destination').addEventListener('change', plakatZeigen);
 	new IntersectionObserver(([e]) => { karteSichtbar = e.isIntersecting; merkzeile(); }).observe(document.querySelector('.suchkarte'));
 	document.addEventListener('visibilitychange', () => { if (!document.hidden && document.title.startsWith('Fertig')) document.title = 'Reiseplaner'; });
-	$('merkAendern').addEventListener('click', () => { scrollTo({top: 0, behavior: ruhigScrollen()}); $('destination').focus({preventScroll: true}); });
+	$('szAendern').addEventListener('click', () => $('merkAendern').click());
+	$('szZu').addEventListener('click', () => { formularZeigen(false); $('szAendern').focus({preventScroll: true}); });
+	$('szZiele').addEventListener('click', () => { formularZeigen(true); if ($('wohin').hidden) $('wohinKnopf').click(); $('wohinKnopf').focus({preventScroll: true}); });
+	$('angabenKnopf').addEventListener('click', () => $('angabenKnopf').setAttribute('aria-expanded', String($('angabenKnopf').getAttribute('aria-expanded') !== 'true')));
+	{ // Am Handy gehören die Zeiten zu den eingeklappten Angaben, sonst neben Von und Nach
+		const schmal = matchMedia('(max-width: 700px)'), setzen = () => schmal.matches ? $('angabenKnopf').after($('zeitpaar')) : document.querySelector('.zeile1').append($('zeitpaar'));
+		schmal.addEventListener('change', setzen); setzen();
+	}
+	$('merkAendern').addEventListener('click', () => { formularZeigen(true); scrollTo({top: 0, behavior: ruhigScrollen()}); $('destination').focus({preventScroll: true}); });
 	$('zurStart').addEventListener('click', () => { if ($('go').disabled) return; try { sessionStorage.removeItem(ERGEBNIS_KEY); } catch {} $('hinweise').replaceChildren(); startseite(); scrollTo({top: 0, behavior: ruhigScrollen()}); });
 	$('deutschlandticket').addEventListener('change', () => { if (document.querySelector('.wand')) startseite(); });
 	$('form').addEventListener('submit', search);
