@@ -19,3 +19,8 @@ test('Echtzeit aus Transitous: Verspätung, Gleis, Ausfall', () => {
 	assert.deepEqual([r.plusAb, r.plusAn, r.ausfall, r.gleis], [12, 10, true, '16']);
 	assert.deepEqual(echtzeit({walking: true}), {});
 });
+test('Zug beginnt kurz vorher seine Fahrt: keine Warnung aus der Bahnhofsstatistik', () => {
+	const an = {mode: 'regional', line: 'RE1', to: 'Hamm(Westf)Hbf', dep: '2027-01-01T09:40:00Z', arr: '2027-01-01T10:00:00Z', startetHier: true};
+	assert.equal(umstiegsRisiken([an, {mode: 'regional', line: 'RB89', dep: '2027-01-01T10:05:00Z'}]).length, 0);
+	assert.equal(umstiegsRisiken([{...an, startetHier: false}, {mode: 'regional', line: 'RB89', dep: '2027-01-01T10:05:00Z'}]).length, 1);
+});

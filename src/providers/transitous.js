@@ -80,6 +80,10 @@ function toJourney(it, von, bis) {
 				// Echtzeit am Reisetag: Plan, Ausfall und Gleis (nur wenn Transitous sie kennt)
 				...(l.realTime ? {realtime: true, plannedDeparture: l.scheduledStartTime || null, plannedArrival: l.scheduledEndTime || null} : {}),
 				...(l.cancelled || l.tripCancelled ? {cancelled: true} : {}),
+				// Beginnt der Zuglauf an diesem Halt? (tripFrom = erster Halt der Fahrt). Dann steht der Zug oft schon vorher am Gleis.
+				...(!walking && l.tripFrom && (l.tripFrom.stopId === l.from?.stopId || (l.tripFrom.parentId && l.tripFrom.parentId === l.from?.parentId)) ? {originStart: true} : {}),
+				// Beginnt der Zuglauf an diesem Halt? (tripFrom = erster Halt der Fahrt). Dann steht der Zug oft schon vorher am Gleis.
+				...(!walking && l.tripFrom && (l.tripFrom.stopId === l.from?.stopId || (l.tripFrom.parentId && l.tripFrom.parentId === l.from?.parentId)) ? {originStart: true} : {}),
 				...(!walking && l.from?.track ? {departurePlatform: String(l.from.track)} : {}),
 				...(!walking && l.to?.track ? {arrivalPlatform: String(l.to.track)} : {}),
 				line: walking ? undefined : {

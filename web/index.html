@@ -843,6 +843,7 @@ main { min-width: 0; }
 .zug { margin-right: 10px; }
 .echtzeit { color: var(--tinte); font-weight: 600; }
 .echtzeit.spaet, .echtzeit.ausfall { color: var(--fehler); }
+.startet-hier { color: var(--leise); }
 .gleis { padding: 0 6px; border: 1px solid var(--linie); border-radius: 3px; color: var(--tinte); line-height: 1.35; white-space: nowrap; }
 .zuege li.aus .zz, .zuege li.aus .zug { color: var(--leise); text-decoration: line-through; }
 .fahrt.faellt-aus .zeitpunkt { color: var(--leise); text-decoration: line-through; }
@@ -3472,6 +3473,8 @@ const steig = (s) => s.mode === 'bus' || s.line === 'bus' || s.mode === 'coach' 
 function echtzeitInfo(s) {
 	const teile = [], ab = Math.max(0, s.plusAb || 0), an = Math.max(0, s.plusAn || 0);
 	if (s.gleis && !s.ausfall) teile.push(el('span', {class: 'gleis'}, `${steig(s)} ${s.gleis}`));
+	// Keine Garantie: Der Zug kann aus einer verspäteten Vorfahrt kommen
+	if (s.startetHier && !s.ausfall) teile.push(el('span', {class: 'startet-hier', title: 'Der Zug beginnt seine Fahrt an diesem Bahnhof und steht oft schon einige Minuten vorher bereit. Sicher ist das nicht: Er kann aus einer verspäteten Vorfahrt kommen.'}, 'beginnt hier'));
 	if (s.ausfall) teile.push(el('b', {class: 'echtzeit ausfall'}, 'fällt aus'));
 	else if (s.echtzeit) {
 		teile.push(ab ? el('span', {}, el('b', {class: 'echtzeit' + (ab >= 5 ? ' spaet' : '')}, `${ab} min später`), s.planDep ? `, geplant ${fmtTime(s.planDep, s.depTz)}` : '') : el('span', {}, 'pünktlich'));

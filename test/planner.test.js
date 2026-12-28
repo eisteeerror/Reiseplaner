@@ -6,7 +6,7 @@ import {plan, setProviders} from '../src/planner.js';
 import {rank} from '../src/rank.js';
 
 const ID = {DO: '8000080', KOE: '8000207', MUC: '8000261', AUG: '8000013', HA: '8000142'};
-const t = (hm) => `2026-12-27T${hm}:00+01:00`;
+const t = (hm) => `2027-05-14T${hm}:00+01:00`;
 const leg = (o, d, dep, arr, product, name, stopovers) => ({
 	origin: {id: o, name: o}, destination: {id: d, name: d}, departure: t(dep), arrival: t(arr),
 	line: {product, name}, stopovers,
@@ -42,7 +42,7 @@ const fakeDb = {
 
 test('findet D-Ticket-Split Köln → Augsburg als günstigste bezahlte Bahnoption', async () => {
 	setProviders({db: fakeDb});
-	const res = await plan({origin: 'Dortmund', destination: 'München', days: ['2026-12-27'], modes: ['rail'], scheduleSource: 'db'});
+	const res = await plan({origin: 'Dortmund', destination: 'München', days: ['2027-05-14'], modes: ['rail'], scheduleSource: 'db'});
 	const ranked = rank(res.options, {mode: 'cheapest'});
 	assert.equal(ranked[0].kind, 'dticket');
 	assert.equal(ranked[0].price, 0);
@@ -62,7 +62,7 @@ test('findet D-Ticket-Split Köln → Augsburg als günstigste bezahlte Bahnopti
 test('Hagen wird über die Haltestellen des ICE als Kandidat erkannt', async () => {
 	const seen = [];
 	setProviders({db: {...fakeDb, bestPrices: async (f, to) => { seen.push(f); return FERN[`${f}>${to}`] || []; }}});
-	await plan({origin: 'Dortmund', destination: 'München', days: ['2026-12-27'], modes: ['rail'], scheduleSource: 'db'});
+	await plan({origin: 'Dortmund', destination: 'München', days: ['2027-05-14'], modes: ['rail'], scheduleSource: 'db'});
 	assert.ok(seen.includes(ID.HA));
 	setProviders();
 });
@@ -85,7 +85,7 @@ test('Start Hagen, max. 8 h und max. 50 €: zeigt Hagen → Köln mit D-Ticket,
 		dticketDepartAfter: async (f, to, e) => named(await fakeDb.dticketDepartAfter(f, to, e)),
 		dticketDay: async (f, to) => (await fakeDb.dticketDay(f, to)).map(named),
 	}});
-	const res = await plan({origin: 'Hagen', destination: 'München', days: ['2026-12-27'], modes: ['rail'], scheduleSource: 'db', maxPrice: 50, maxDurationMin: 8 * 60});
+	const res = await plan({origin: 'Hagen', destination: 'München', days: ['2027-05-14'], modes: ['rail'], scheduleSource: 'db', maxPrice: 50, maxDurationMin: 8 * 60});
 	const ranked = rank(res.options, {mode: 'balanced', maxPrice: 50, maxDurationMin: 8 * 60});
 	assert.ok(ranked.length >= 2);
 	assert.ok(ranked.every(o => o.price <= 50 && o.durationMin <= 480));
@@ -102,7 +102,7 @@ test('Start Hagen, max. 8 h und max. 50 €: zeigt Hagen → Köln mit D-Ticket,
 test('Eigene Ein-/Ausstiegsbahnhöfe (--via-start/--via-end) werden immer geprüft', async () => {
 	const pairs = [];
 	setProviders({db: {...fakeDb, bestPrices: async (f, to) => { pairs.push(`${f}>${to}`); return []; }, journeys: async () => []}});
-	await plan({origin: 'Dortmund', destination: 'München', days: ['2026-12-27'], modes: ['rail'], scheduleSource: 'db',
+	await plan({origin: 'Dortmund', destination: 'München', days: ['2027-05-14'], modes: ['rail'], scheduleSource: 'db',
 		extraOriginHubs: ['Hamm(Westf)Hbf'], extraDestHubs: ['Ulm Hbf'], maxOriginHubs: 0, maxDestHubs: 0});
 	assert.ok(pairs.includes('8000149>8000170'), pairs.join(' '));
 	setProviders();

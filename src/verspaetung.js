@@ -36,6 +36,9 @@ export function umstiegsRisiken(segs = [], {ab = 30} = {}) {
 		const an = fahrt[i - 1], weiter = fahrt[i];
 		const art = zugart(an);
 		if (!art || !an.arr || !weiter.dep) continue;
+		// Der ankommende Zug ist erst kurz vorher an seinem Startbahnhof losgefahren: Die Bahnhofsstatistik (alle Züge, oft von weit her)
+		// überschätzt dann die Verspätung. Kein Hinweis, die Fahrt bis hier ist zu kurz für viel Verspätung.
+		if (an.startetHier && an.dep && (new Date(an.arr) - new Date(an.dep)) / 60e3 <= 40) continue;
 		const min = Math.round((new Date(weiter.dep) - new Date(an.arr)) / 60e3);
 		if (min < 0 || min > 45) continue;
 		const p = anteilUeber(an.to, art, min);
