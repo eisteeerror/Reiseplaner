@@ -256,7 +256,7 @@ function nahEstimate(km) { return {lo: Math.max(2, Math.round(km * 0.12)), hi: M
 function estimateNote(km, ctx = {}) {
 	const e = estimate(km, ctx);
 	if (e.bahncard === 'bc100') return 'Mit BahnCard 100 ist die Fahrt im Fernverkehr bereits bezahlt (nur Sitzplatzreservierung extra)';
-	return `${e.geeicht ? 'Schätzung nach deinen bisher gesehenen bahn.de-Preisen' : 'Grobe Schätzung'}${e.gruende ? ` (${e.gruende.join(', ')})` : ''}${e.bahncard ? ` mit ${e.bahncard.toUpperCase().replace('BC', 'BahnCard ')}` : ''}: Sparpreis meist ca. ${e.lo}–${e.hi} €, Flexpreis ca. ${e.flex} €`;
+	return `${e.geeicht ? 'Schätzung nach deinen bisher gesehenen bahn.de-Preisen' : 'Grobe Schätzung'}${e.gruende ? ` (${e.gruende.join(', ')})` : ''}${e.bahncard ? ` mit ${e.bahncard.toUpperCase().replace('BC', 'BahnCard ')}` : ''}: ${e.lo >= e.flex ? `ca. ${e.flex} €. Auf dieser kurzen Strecke ist der Sparpreis kaum billiger als der Flexpreis` : `Sparpreis meist ca. ${e.lo}–${e.hi} €, Flexpreis ca. ${e.flex} €`}`;
 }
 
 /* ---------- Nachtzüge (Nightjet, European Sleeper, EuroNight ...) über Transitous ---------- */

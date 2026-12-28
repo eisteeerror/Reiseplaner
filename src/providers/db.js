@@ -138,7 +138,6 @@ export function echtzeit(l) {
 	if (l.realtime) { r.echtzeit = true; r.plusAb = min(l.departure, l.plannedDeparture); r.plusAn = min(l.arrival, l.plannedArrival); if (l.plannedDeparture) r.planDep = l.plannedDeparture; }
 	if (l.cancelled) r.ausfall = true;
 	if (l.originStart) r.startetHier = true;
-	if (l.originStart) r.startetHier = true;
 	if (l.departurePlatform) r.gleis = l.departurePlatform;
 	if (l.arrivalPlatform) r.gleisAn = l.arrivalPlatform;
 	return r;

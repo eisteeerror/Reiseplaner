@@ -38,3 +38,10 @@ test('Die Seite erkennt die Sätze des Planers zu Umstieg und Ausfall', () => {
 	assert.equal('Umstieg in Düsseldorf Hbf: nur 5 min. Züge wie der ICE 942 kommen dort bei 51 % der Fahrten mehr als 8 min zu spät (DB-Statistik, November 2026).'.replace(RISIKO_SATZ, ''), 'Züge wie der ICE 942 kommen dort bei 51 % der Fahrten mehr als 8 min zu spät (DB-Statistik, November 2026).');
 	assert.ok(!RISIKO_SATZ.test('Umstieg in Hamm: nur 5 min.'));
 });
+
+test('Eine Preisspanne mit gleichen Enden ist nur eine Zahl', () => {
+	const {vonBis} = holen('const vonBis =');
+	assert.equal(vonBis(25, 25), '25');
+	assert.equal(vonBis(18, 30), '18–30');
+	assert.ok(!/\.lo\}–\$\{/.test(seite), 'Spannen immer mit vonBis schreiben');
+});
