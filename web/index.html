@@ -563,7 +563,6 @@ body.ergebnis #filterKnopf { display: none; } /* dann steht „Filter“ im Kopf
 .echt li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 20px; padding: 8px 0; border-top: 1px solid var(--linie-zart); }
 .echt li:first-child { border-top: 0; }
 .echt small { font-size: 14px; color: var(--leise); }
-body.ergebnis:not(.aus-wohin) #wohinKnopf { display: none; }
 /* „Wohin für wenig Geld?“ braucht nur den Startort: der Rest der Suchkarte macht Platz */
 .suchkarte:has(#wohin:not([hidden])) :is(.ort.nach, .tausch, label:has(#stays), .zeitpaar, .tage-kopf, .tage, .rt-ab-zeile, #jahrBox, .zeile3, #unterkunftZeile, #tripZeile, .verkehr) { display: none; }
 .suchkarte:has(#wohin:not([hidden])) .zeile1 { grid-template-columns: minmax(0, 460px); }
@@ -4649,7 +4648,7 @@ async function init() {
 	if (r.ersterStart) einrichtungStarten();
 	{ const lm = lastMinuteHinweis(); if (lm) $('hinweise').append(lm); }
 	$('destination').addEventListener('change', plakatZeigen);
-	new IntersectionObserver(([e]) => { karteSichtbar = e.isIntersecting; merkzeile(); }).observe(document.querySelector('.suchkarte'));
+	new IntersectionObserver((m) => { karteSichtbar = m.at(-1).isIntersecting; merkzeile(); }).observe(document.querySelector('.suchkarte'));
 	document.addEventListener('visibilitychange', () => { if (!document.hidden && document.title.startsWith('Fertig')) document.title = 'Reiseplaner'; });
 	$('szAendern').addEventListener('click', () => $('merkAendern').click());
 	$('szZu').addEventListener('click', () => { formularZeigen(false); $('szAendern').focus({preventScroll: true}); });
