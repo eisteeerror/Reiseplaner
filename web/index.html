@@ -848,9 +848,9 @@ main { min-width: 0; }
 .fahrt.faellt-aus .zeitpunkt { color: var(--leise); text-decoration: line-through; }
 :where(.faellt-aus) .zeitpunkt small { display: inline-block; width: 100%; } /* so erbt „ab“ den Strich nicht */
 .fahrt.faellt-aus .zeitpunkt.an::before { display: inline-block; margin-right: 5px; }
-.fahrt.faellt-aus .band-linie span:not(.halt, .warten, .umstieg) { background: var(--aus); }
-.fahrt.faellt-aus .band-linie .faehre::after { content: none; }
-.fahrt.faellt-aus .preis b { color: var(--fehler); }
+.fahrt:is(.faellt-aus, .weg) .band-linie span:not(.halt, .warten, .umstieg) { background: var(--aus); }
+.fahrt:is(.faellt-aus, .weg) .band-linie .faehre::after { content: none; }
+.fahrt:is(.faellt-aus, .weg) .preis b { color: var(--fehler); }
 .ausfall-satz { display: flex; gap: 10px; margin: 14px 0 6px; font-weight: 600; color: var(--fehler); }
 .marke { color: var(--tinte); font-weight: 600; }
 .zurueck-zeile { display: block; margin-top: 4px; font-size: 14px; color: var(--leise); }
@@ -2602,10 +2602,13 @@ function zeichneRundreise(r) {
 	// Sortieren und Grenzen wirken hier genauso sofort wie bei einer einfachen Fahrt
 	const s = collect(), listen = r.abschnitte.map(a => rank(passend(a.options, s), s));
 	// Gewählte Verbindung je Abschnitt; fährt sie vor der Ankunft der vorigen ab, die erste mögliche nehmen
-	const gewaehlt = [];
+	// Eine Fahrt, die ausfällt oder nicht mehr buchbar ist, zählt nie mit: Dann rückt die nächste passende nach, und unter der Summe steht warum
+	const gewaehlt = [], ersetzt = [];
 	listen.forEach((liste, i) => {
 		const vor = i > 0 ? gewaehlt[i - 1] : null, geht = (o) => !vor || new Date(o.dep) >= new Date(vor.arr);
-		gewaehlt[i] = liste.find(o => keyOf(o) === tripWahl[i] && geht(o)) || liste.find(geht) || null;
+		const alt = liste.find(o => keyOf(o) === tripWahl[i] && geht(o)) || liste.find(geht);
+		gewaehlt[i] = alt && faehrt(alt) ? alt : liste.find(o => faehrt(o) && geht(o)) || null;
+		if (alt && !faehrt(alt) && gewaehlt[i]) ersetzt.push(`${r.hinRueck ? i ? 'Die Rückfahrt' : 'Die Hinfahrt' : `Die Fahrt nach ${ortsName(r.abschnitte[i].nach)}`} um ${fmtTime(alt.dep)} Uhr ${alt.ausfall ? 'fällt aus' : 'ist nicht mehr buchbar'}. Gezählt wird jetzt die nächste passende, ${fmtTime(gewaehlt[i].dep)} bis ${fmtTime(gewaehlt[i].arr)} Uhr.`);
 	});
 	// Gezeigt werden die besten drei und bei Hin und zurück die beste jeder weiteren Art, der Rest auf Knopfdruck
 	const kurzliste = (gruppen, i) => {
@@ -2617,7 +2620,7 @@ function zeichneRundreise(r) {
 	};
 	const besteReise = (mode) => {
 		const g = [];
-		r.abschnitte.forEach((a, i) => { g[i] = rank(passend(a.options, s), {...s, mode}).find(o => !g[i - 1] || new Date(o.dep) >= new Date(g[i - 1].arr)) || null; });
+		r.abschnitte.forEach((a, i) => { g[i] = rank(passend(a.options, s), {...s, mode}).find(o => faehrt(o) && (!g[i - 1] || new Date(o.dep) >= new Date(g[i - 1].arr))) || null; });
 		if (g.some(o => !o)) return null;
 		const w = g.map(wert), min = g.reduce((m, o) => m + o.durationMin, 0);
 		return {preis: w.some(x => x == null) ? 'Preis prüfen' : `${g.some(o => o.price == null || o.priceExtra) ? 'ca. ' : ''}${euro(Math.round(w.reduce((a, b) => a + b, 0) * n * 100) / 100)}`, dauer: `${fmtDur(min)} Fahrt`};
@@ -2635,9 +2638,10 @@ function zeichneRundreise(r) {
 		return [[...(KETTE_ART[o?.kind] || ['bahn', '']), w == null ? (suchtNoch && !o ? 'wird gesucht' : 'Preis prüfen') : ca + euro(Math.round(w * n * 100) / 100), r.hinRueck ? (i ? 'Rückfahrt' : 'Hinfahrt') : `bis ${ortsName(a.nach)}`],
 			u ? ['bett', '', u.stays[0]?.priceTotal ? euro(u.stays[0].priceTotal) : 'Preis prüfen', `${naechteText(u.naechte)} ${ortsName(u.ort)}`] : null].filter(Boolean);
 	});
-	const zusammenFlug = (r.hinRueck?.fluege || []).filter(o => o.price != null).sort((a, b) => a.price - b.price)[0];
+	const zusammenFlug = (r.hinRueck?.fluege || []).filter(o => o.price != null && faehrt(o)).sort((a, b) => a.price - b.price)[0];
 	const kopf = unmoeglich ? el('div', {class: 'trip-summe'}, el('b', {}, 'Keine passende Rückfahrt'), el('p', {class: 'kal-fuss'}, 'Alle gefundenen Rückfahrten fahren vor der Ankunft der gewählten Hinfahrt ab. Wähle eine frühere Hinfahrt oder mindestens eine Nacht vor Ort.'))
 		: el('div', {class: 'trip-summe'}, el('div', {class: 'trip-zeile'}, reiseKette(glieder), el('div', {class: 'trip-gesamt'}, `Zusammen${n > 1 ? ` für ${n}` : ''}`, klappSumme(gesamt))),
+			ersetzt.length ? el('p', {class: 'ausfall-satz', role: 'status'}, ikon('warnung'), ersetzt.join(' ')) : null,
 			geschaetzt || ohneHotel ? el('p', {class: 'kal-fuss'}, [geschaetzt ? 'Geschätzte Preise zählen mit dem Mittelwert.' : '', ohneHotel ? (alleOhne ? 'Die Summe ist noch ohne Unterkunft.' : `In der Summe fehlt der Preis für ${ohneHotel === 1 ? 'eine Unterkunft' : `${ohneHotel} Unterkünfte`}.`) : ''].filter(Boolean).join(' ')) : null,
 			zusammenFlug ? el('button', {type: 'button', class: 'text-knopf', onclick: () => $('tripFluege')?.scrollIntoView({block: 'start', behavior: ruhigScrollen()})}, `Oder Hin- und Rückflug zusammen ab ${euro(Math.round(zusammenFlug.price * n * 100) / 100)}`) : null);
 	$('merkSumme').textContent = unmoeglich ? '' : gesamt;
@@ -2646,14 +2650,14 @@ function zeichneRundreise(r) {
 		// Folgeabschnitt, der vor der Ankunft des gewählten vorigen abfährt, ist unmöglich
 		const vorher = i > 0 ? gewaehlt[i - 1] : null, geht = (o) => !vorher || new Date(o.dep) >= new Date(vorher.arr);
 		const marken = auszeichnen(listen[i], s.mode), gruppen = buendeln(listen[i]);
-		for (const g of gruppen) g.wahl = g.alle.includes(gewaehlt[i]) ? gewaehlt[i] : geht(g.wahl) ? g.wahl : g.alle.find(geht) || g.wahl;
+		for (const g of gruppen) g.wahl = g.alle.find(o => o.weg && o.haengt) || (g.alle.includes(gewaehlt[i]) ? gewaehlt[i] : geht(g.wahl) ? g.wahl : g.alle.find(geht) || g.wahl); // die aufgeklappte Karte bleibt stehen, auch wenn sie gerade weggefallen ist
 		const zeigen = kurzliste(gruppen, i), rest = gruppen.length - zeigen.length, laengste = Math.max(...zeigen.map(g => g.wahl.durationMin));
 		return [el('ol', {class: 'fahrten'}, zeigen.map(({wahl: o, alle}) => {
 			const zuFrueh = !geht(o), an = gewaehlt[i] === o;
 			const li = fahrt(o, {...ctx, laengste, marken, gruppe: alle, zeiten: {geht, waehlen: (x) => { if (an) tripWahl[i] = keyOf(x); renderRundreise(r); }}}), k = keyOf(o);
 			li.classList.toggle('gewaehlt', an);
-			li.querySelector('.fahrt-kopf').after(el('button', {type: 'button', class: 'trip-wahl', 'data-fokus': `wahl${i}${k}`, 'aria-pressed': String(an), disabled: zuFrueh, 'aria-label': an ? 'Gewählt' : `${fmtTime(o.dep)} Uhr wählen`, onclick: () => { tripWahl[i] = k; renderRundreise(r); }},
-				zuFrueh ? 'Fährt zu früh' : an ? '✓ Gewählt' : 'Wählen'));
+			li.querySelector('.fahrt-kopf').after(el('button', {type: 'button', class: 'trip-wahl', 'data-fokus': `wahl${i}${k}`, 'aria-pressed': String(an), disabled: zuFrueh || !faehrt(o), 'aria-label': an ? 'Gewählt' : faehrt(o) ? `${fmtTime(o.dep)} Uhr wählen` : `${fmtTime(o.dep)} Uhr nicht wählbar`, onclick: () => { tripWahl[i] = k; renderRundreise(r); }},
+				!faehrt(o) ? 'Nicht wählbar' : zuFrueh ? 'Fährt zu früh' : an ? '✓ Gewählt' : 'Wählen'));
 			return li;
 		})), rest > 0 ? el('p', {class: 'trip-mehr'}, el('button', {type: 'button', class: 'knopf-leise', onclick: () => { tripMehr.add(i); renderRundreise(r); }}, `${rest} weitere Verbindungen zeigen`)) : null];
 	};
@@ -3418,7 +3422,7 @@ function umstiegsZeile(x, o) {
 }
 
 /* ---------- Buchen: Kaufen ist ein großer Knopf in der Farbe des Tickets, Vergleichen ein Textlink ---------- */
-const linkText = (l, o) => /^Preis .+ → .+ auf bahn\.de$/.test(l.label) ? (o?.price == null ? 'Preis auf bahn.de ansehen' : 'Auf bahn.de kaufen') : l.label.replace(/ \(der Helfer.*\)$/, '');
+const linkText = (l, o) => /^Preis .+ → .+ auf bahn\.de$/.test(l.label) ? (o?.price == null ? 'Preis auf bahn.de ansehen' : 'Auf bahn.de kaufen') : (o?.weg ? l.label.replace(/ buchen$/, ' nachsehen') : l.label).replace(/ \(der Helfer.*\)$/, '');
 function buchenZeile(o) {
 	const links = (o.links || []).filter(l => /^https:\/\//.test(l.url));
 	if (!links.length) return null;
@@ -3519,7 +3523,7 @@ function gesamtText(o) {
 }
 /** Der Kern des Spar-Tricks auf der zugeklappten Karte: welches eine Ticket man kauft. Nur wenn der Rest mit dem D-Ticket geht. */
 function kaufZeile(o) {
-	if (o.rueck || o.ausfall) return null;
+	if (o.rueck || !faehrt(o)) return null;
 	const gruppen = ticketGruppen(o), kauf = gruppen.filter(g => tk(g.ticket) !== 'dt');
 	if (kauf.length !== 1 || gruppen.length < 2) return null;
 	const [g] = kauf, art = tk(g.ticket), ort = (n) => art === 'flug' ? ortsName(n).replace(/^Flughafen | Flughafen$/, '') : ortsName(n), was = {flix: o.kind === 'flixtrain' ? 'FlixTrain ' : 'Fernbus ', flug: 'Flug ', nacht: 'Nachtzug '}[art] || (g.segs[0].mode === 'ferry' ? 'Fähre ' : '');
@@ -3587,7 +3591,7 @@ function fahrt(o, ctx) {
 			el('button', {type: 'button', class: 'text-knopf', onclick: () => icsLaden(o)}, 'In den Kalender'),
 			el('button', {type: 'button', class: 'text-knopf', onclick: (e) => teilen(o, e.currentTarget)}, 'Teilen'))) : null;
 	const vt = ctx.rang < 24 && kannGleiten() && !ctx.namen.has(detailId) ? (ctx.namen.add(detailId), `view-transition-name:v${detailId}`) : '';
-	return el('li', {class: 'fahrt' + (istOffen ? ' offen' : '') + (o.ausfall ? ' faellt-aus' : '') + (beste ? ' lampe' + (o.price === 0 ? ' nullpreis' : '') : ''), style: `--i:${Math.min(ctx.rang, 8)};${vt}`}, kopf, zeitenZeile(o, ctx.gruppe, ctx.zeiten), detail);
+	return el('li', {class: 'fahrt' + (istOffen ? ' offen' : '') + (o.ausfall ? ' faellt-aus' : o.weg ? ' weg' : '') + (beste ? ' lampe' + (o.price === 0 ? ' nullpreis' : '') : ''), style: `--i:${Math.min(ctx.rang, 8)};${vt}`}, kopf, zeitenZeile(o, ctx.gruppe, ctx.zeiten), detail);
 }
 
 
@@ -3686,11 +3690,11 @@ function mischen(gruppen) {
 function zeitenZeile(o, alle, {geht = () => true, waehlen = () => gleiten()} = {}) {
 	if (!alle || alle.length < 2) return null;
 	return el('div', {class: 'zeiten', role: 'group', 'aria-label': 'Abfahrten auf dieser Strecke'}, el('span', {}, `${alle.length} Abfahrten`), [...alle].sort((a, b) => new Date(a.dep) - new Date(b.dep)).map(x =>
-		el('button', {type: 'button', 'data-fokus': 'ab' + keyOf(x), 'aria-pressed': String(x === o), disabled: !geht(x), class: x.ausfall ? 'aus' : '', title: x.ausfall ? 'Fällt laut Echtzeit aus' : `an ${fmtTime(x.arr, ortsTz(x))}, ${fmtDur(x.durationMin)}`, onclick: () => {
+		el('button', {type: 'button', 'data-fokus': 'ab' + keyOf(x), 'aria-pressed': String(x === o), disabled: !geht(x), class: faehrt(x) ? '' : 'aus', title: x.ausfall ? 'Fällt laut Echtzeit aus' : x.weg ? `Bei ${anbieter(x)} nicht mehr buchbar` : `an ${fmtTime(x.arr, ortsTz(x))}, ${fmtDur(x.durationMin)}`, onclick: () => {
 			gruppeWahl.set(strecke(x), keyOf(x));
 			if (offen.has(keyOf(o))) { offen.delete(keyOf(o)); offen.add(keyOf(x)); }
 			waehlen(x);
-		}}, fmtTime(x.dep), alle.some(y => y !== x && fmtTime(y.dep) === fmtTime(x.dep)) ? el('small', {}, ` an ${fmtTime(x.arr, ortsTz(x))}`) : null, x.ausfall ? el('small', {}, ' fällt aus') : null)));
+		}}, fmtTime(x.dep), alle.some(y => y !== x && fmtTime(y.dep) === fmtTime(x.dep)) ? el('small', {}, ` an ${fmtTime(x.arr, ortsTz(x))}`) : null, faehrt(x) ? null : el('small', {}, x.ausfall ? ' fällt aus' : ' nicht buchbar'))));
 }
 /** Ist der günstigste Preis wirklich der günstigste? best = billigstes Ticket mit echtem Preis, schlagen = Züge, deren Schätzung darunter anfängt. */
 function preisVergleich(liste) {
@@ -3907,7 +3911,7 @@ const pakettPasst = (p, s) => {
 /** Hin- und Rückfahrt passend zur Sortierung einsetzen und neu rechnen. Der Server hat die Pakete nur für die Sortierung beim Suchen gebaut. */
 function paketeNach(mode, s) {
 	const t = last.trip, n = t.adults || 1;
-	const wahl = (list) => { const l = passend(list || [], {...s, maxPrice: null}).filter(o => !o.gepaeck || o.gepaeck === 'klein'), mitPreis = l.filter(o => o.price != null || (mode === 'fastest' && o.priceEstimate)); return rank(mitPreis.length ? mitPreis : l, {...s, mode})[0] || null; };
+	const wahl = (list) => { const l = passend(list || [], {...s, maxPrice: null}).filter(o => !o.gepaeck || o.gepaeck === 'klein'), mitPreis = l.filter(o => o.price != null || (mode === 'fastest' && o.priceEstimate)); const sortiert = rank(mitPreis.length ? mitPreis : l, {...s, mode}); return sortiert.find(faehrt) || sortiert[0] || null; };
 	const mitte = (o) => o.price ?? (o.priceEstimate ? Math.round((o.priceEstimate.lo + o.priceEstimate.hi) / 2) : null);
 	const hin = wahl(last.options), zurueck = wahl(t.backOptions), summe = (o) => !o || mitte(o) == null ? null : Math.round((mitte(o) * n + (o.mitreisende?.preis || 0)) * 100) / 100;
 	return t.packages.map(p => {
@@ -4715,7 +4719,7 @@ function googleZeichnen() {
 			el('dt', {}, 'Dein Konto'), el('dd', {}, k ? `${k.genutzt ?? '?'} von ${k.proMonat ?? '?'} genutzt (SerpApi)` : 'gerade nicht abrufbar, gezählt wird in der App'),
 			k?.erneuert ? [el('dt', {}, 'Wieder voll'), el('dd', {}, `am ${fmtDayIso(k.erneuert.slice(0, 10), {day: 'numeric', month: 'long', year: 'numeric'})}`)] : null,
 			el('dt', {}, 'Grenze der App'), el('dd', {}, `${d.app.genutzt} von ${d.app.grenze} genutzt `, el('button', {type: 'button', class: 'text-knopf', onclick: () => { expertenOffen = true; zu('daten')(); $('adv_maxFlightSearchesPerMonth')?.parentElement.scrollIntoView({block: 'center'}); }}, 'Grenze ändern'))),
-		el('p', {}, 'Gezählt werden Unterkünfte und Flugpreise, die bei Google nachgeprüft werden. Bahn, Fernbus und Flüge von Kiwi zählen nicht. Dieselbe Suche noch einmal kommt aus dem Speicher und kostet nichts, bei Flügen 3 Stunden lang, bei Unterkünften mindestens 12.'),
+		el('p', {}, 'Gezählt werden Unterkünfte und Flugpreise, die bei Google nachgeprüft werden. Bahn, Fernbus und Flüge von Kiwi zählen nicht. Dieselbe Suche noch einmal kommt mindestens 12 Stunden lang aus dem Speicher und kostet nichts.'),
 		el('button', {type: 'button', class: 'knopf-leise', onclick: zu('busflug')}, 'Einstellen, was bei Google geprüft wird')].filter(Boolean));
 }
 function serpInfoZeigen(r) {

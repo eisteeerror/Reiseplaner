@@ -70,3 +70,15 @@ test('Eine Preisspanne mit gleichen Enden ist nur eine Zahl', () => {
 	assert.equal(vonBis(18, 30), '18–30');
 	assert.ok(!/\.lo\}–\$\{/.test(seite), 'Spannen immer mit vonBis schreiben');
 });
+
+test('Nicht mehr buchbar: Der Link lädt zum Nachsehen ein, nicht zum Buchen', () => {
+	const {linkText} = holen('const linkText =');
+	assert.equal(linkText({label: 'Bei Flixbus buchen'}, {weg: true}), 'Bei Flixbus nachsehen');
+	assert.equal(linkText({label: 'Bei Flixbus buchen'}, {}), 'Bei Flixbus buchen');
+});
+
+test('Wie lange Google-Flugpreise im Speicher bleiben, steht richtig auf der Seite', () => {
+	const flights = readFileSync(new URL('../src/providers/flights.js', import.meta.url), 'utf8');
+	assert.match(flights, /const TTL_MS = 12 \* 3600e3;/);
+	assert.match(seite, /kommt mindestens 12 Stunden lang aus dem Speicher/);
+});
