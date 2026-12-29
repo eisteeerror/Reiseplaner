@@ -1,14 +1,12 @@
 // Flüge über den öffentlichen Kiwi.com-MCP-Server (https://mcp.kiwi.com): kostenlos, ohne Schlüssel.
-// Kiwi nennt das einen Prototyp ohne veröffentlichte Limits -> Ergebnisse 6 h zwischenspeichern und langsam abfragen.
-import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
-import {createHash} from 'node:crypto';
-import {berlinLocal, log, rateLimiter} from '../util.js';
+// Kiwi nennt das einen Prototyp ohne veröffentlichte Limits -> langsam abfragen und Antworten kurz merken (frische.js).
+import {log, rateLimiter} from '../util.js';
+import {FRISCH_MS, preisSpeicher} from '../frische.js';
 import {inRoot} from '../paths.js';
 import {ortszeitZuDatum, zeitzone} from '../airports.js';
 
 const URL_ = 'https://mcp.kiwi.com';
-const CACHE_DIR = inRoot('.cache', 'kiwi');
-const TTL_MS = 6 * 3600e3;
+const speicher = preisSpeicher(inRoot('.cache', 'kiwi'));
 const throttle = rateLimiter(1500);
 let rpcId = 0;
 
@@ -37,22 +35,25 @@ async function callTool(name, args) {
 const taschen = (g, n = 1) => ({...(n > 1 ? {adults: n} : {}), ...(g === 'hand' || g === 'beides' ? {adults_hand_bags: Array(n).fill(1)} : {}), ...(g === 'koffer' || g === 'beides' ? {adults_hold_bags: Array(n).fill(1)} : {})});
 const ddmmyyyy = (day) => day.split('-').reverse().join('/');
 
-/** Gleiche Form wie die SerpApi-Ergebnisse, damit der Planer beide gleich behandelt. */
-export async function searchFlights(fromIatas, toIatas, day, {gepaeck = 'klein', bis = null, personen = 1} = {}) {
-	const args = {flyFrom: fromIatas.join(','), flyTo: toIatas.join(','), departureDate: ddmmyyyy(day), currency: 'EUR', locale: 'de', sort: 'price', ...taschen(gepaeck, personen)};
+/** Eine Flugsuche: gemerkte Antwort, solange sie jung genug ist, sonst neu bei Kiwi. stand = wann Kiwi diese Preise genannt hat. */
+async function suche(args, {maxAlterMs = FRISCH_MS, ersatz = true} = {}, ...wort) {
+	const {wert, stand} = await speicher(JSON.stringify(args), () => { log(...wort); return callTool('search-flight', args); }, {maxAlterMs, ersatz});
+	return {data: wert, stand};
+}
+
+/** Kiwi nennt je Abfrage nur 15 Treffer. Wer einen bestimmten Flug sucht (preispruefung.js), grenzt mit genau: {ab, rueckAb, umstiege}
+ *  auf die Abflugstunde und die Zahl der Umstiege ein: Fehlt der Flug dann, verkauft Kiwi ihn wirklich nicht mehr. */
+const engArgs = (g) => !g ? {} : {dtime_from: g.ab, dtime_to: Math.min(23, g.ab + 1), ...(g.rueckAb != null ? {ret_dtime_from: g.rueckAb, ret_dtime_to: Math.min(23, g.rueckAb + 1)} : {}), max_sector_stopovers: g.umstiege};
+
+/** Gleiche Form wie die SerpApi-Ergebnisse, damit der Planer beide gleich behandelt.
+ *  frische: {maxAlterMs, ersatz}, wie alt eine gemerkte Antwort sein darf (Standard siehe frische.js). */
+export async function searchFlights(fromIatas, toIatas, day, {gepaeck = 'klein', bis = null, personen = 1, genau = null, frische} = {}) {
+	const args = {flyFrom: fromIatas.join(','), flyTo: toIatas.join(','), departureDate: ddmmyyyy(day), currency: 'EUR', locale: 'de', sort: 'price', ...taschen(gepaeck, personen), ...engArgs(genau)};
 	if (bis && bis !== day) args.departureDateTo = ddmmyyyy(bis);
-	const file = `${CACHE_DIR}/${createHash('sha1').update(JSON.stringify(args)).digest('hex')}.json`;
-	let data;
-	try { const c = JSON.parse(readFileSync(file, 'utf8')); if (Date.now() - c.t < TTL_MS) data = c.data; } catch {}
-	if (!data) {
-		log('KIWI', args.flyFrom, args.flyTo, day);
-		data = await callTool('search-flight', args);
-		mkdirSync(CACHE_DIR, {recursive: true});
-		writeFileSync(file, JSON.stringify({t: Date.now(), data}));
-	}
+	const {data, stand} = await suche(args, frische, 'KIWI', args.flyFrom, args.flyTo, day);
 	return (data.itineraries || [])
 		.filter(i => i.tripType !== 'return' && typeof i.price === 'number' && i.outbound?.segments?.length)
-		.map(i => ({price: i.price / personen, ...sektor(i.outbound), bookingUrl: sicher(i.bookingUrl), baggage: gepaeckInfo(i.baggage), source: 'Kiwi.com'}));
+		.map(i => ({price: i.price / personen, ...sektor(i.outbound), bookingUrl: sicher(i.bookingUrl), baggage: gepaeckInfo(i.baggage), source: 'Kiwi.com', stand}));
 }
 
 const sicher = (u) => /^https:\/\//.test(u || '') ? u : null;
@@ -78,44 +79,28 @@ function sektor(o) {
 }
 
 /** Hin- und Rückflug auf einem Ticket: Abflug zwischen von und bis (YYYY-MM-DD), nMin bis nMax Nächte vor Ort. Eine Abfrage für den ganzen Zeitraum. */
-export async function searchRoundTrips(fromIatas, toIatas, {von, bis, nMin, nMax, rueckVon = null, rueckBis = null, gepaeck = 'klein', personen = 1}) {
+export async function searchRoundTrips(fromIatas, toIatas, {von, bis, nMin, nMax, rueckVon = null, rueckBis = null, gepaeck = 'klein', personen = 1, genau = null, frische}) {
 	const args = {flyFrom: fromIatas.join(','), flyTo: toIatas.join(','), departureDate: ddmmyyyy(von), currency: 'EUR', locale: 'de', sort: 'price',
-		nights_in_dst_from: nMin, nights_in_dst_to: nMax, ...taschen(gepaeck, personen)};
+		nights_in_dst_from: nMin, nights_in_dst_to: nMax, ...taschen(gepaeck, personen), ...engArgs(genau)};
 	if (bis && bis !== von) args.departureDateTo = ddmmyyyy(bis);
 	// Rückflug-Fenster (fester Rückflugtag oder spätester Rückflug)
 	if (rueckVon) { args.returnDate = ddmmyyyy(rueckVon); if (rueckBis && rueckBis !== rueckVon) args.returnDateTo = ddmmyyyy(rueckBis); }
-	const file = `${CACHE_DIR}/${createHash('sha1').update(JSON.stringify(args)).digest('hex')}.json`;
-	let data;
-	try { const c = JSON.parse(readFileSync(file, 'utf8')); if (Date.now() - c.t < TTL_MS) data = c.data; } catch {}
-	if (!data) {
-		log('KIWI hin+rück', args.flyFrom, args.flyTo, von, bis, nMin, nMax);
-		data = await callTool('search-flight', args);
-		mkdirSync(CACHE_DIR, {recursive: true});
-		writeFileSync(file, JSON.stringify({t: Date.now(), data}));
-	}
+	const {data, stand} = await suche(args, frische, 'KIWI hin+rück', args.flyFrom, args.flyTo, von, bis, nMin, nMax);
 	return (data.itineraries || [])
 		.filter(i => typeof i.price === 'number' && i.outbound?.segments?.length && i.inbound?.segments?.length)
-		.map(i => ({price: i.price / personen, hin: sektor(i.outbound), rueck: sektor(i.inbound), bookingUrl: sicher(i.bookingUrl), baggage: gepaeckInfo(i.baggage), source: 'Kiwi.com'}));
+		.map(i => ({price: i.price / personen, hin: sektor(i.outbound), rueck: sektor(i.inbound), bookingUrl: sicher(i.bookingUrl), baggage: gepaeckInfo(i.baggage), source: 'Kiwi.com', stand}));
 }
 
 /** „Wohin für X €?“: billigste Ziele ab den Startflughäfen, ein Treffer je Stadt. ziel: 'anywhere', 'Europe' oder ein Ländercode (ES, PT …). */
-export async function searchAnywhere(fromIatas, ziel, {von, bis, nMin = null, nMax = null, budget = null, gepaeck = 'klein', personen = 1}) {
+export async function searchAnywhere(fromIatas, ziel, {von, bis, nMin = null, nMax = null, budget = null, gepaeck = 'klein', personen = 1, frische}) {
 	const args = {flyFrom: fromIatas.join(','), flyTo: ziel || 'anywhere', departureDate: ddmmyyyy(von), currency: 'EUR', locale: 'de', sort: 'price', one_for_city: true, ...taschen(gepaeck, personen)};
 	if (bis && bis !== von) args.departureDateTo = ddmmyyyy(bis);
 	if (nMin != null) { args.nights_in_dst_from = nMin; args.nights_in_dst_to = nMax ?? nMin; }
 	if (budget) args.price_to = Math.round(budget * personen);
-	const file = `${CACHE_DIR}/${createHash('sha1').update(JSON.stringify(args)).digest('hex')}.json`;
-	let data;
-	try { const c = JSON.parse(readFileSync(file, 'utf8')); if (Date.now() - c.t < TTL_MS) data = c.data; } catch {}
-	if (!data) {
-		log('KIWI wohin', args.flyFrom, args.flyTo, von, bis);
-		data = await callTool('search-flight', args);
-		mkdirSync(CACHE_DIR, {recursive: true});
-		writeFileSync(file, JSON.stringify({t: Date.now(), data}));
-	}
+	const {data, stand} = await suche(args, frische, 'KIWI wohin', args.flyFrom, args.flyTo, von, bis);
 	return (data.itineraries || []).filter(i => typeof i.price === 'number' && i.outbound?.segments?.length).map(i => {
 		const hin = sektor(i.outbound), ende = i.outbound.segments.at(-1);
 		return {price: i.price / personen, stadt: ende.toCity || hin.to, land: ende.toCountry || '', iata: hin.toIata, hin, rueck: i.inbound?.segments?.length ? sektor(i.inbound) : null,
-			bookingUrl: sicher(i.bookingUrl), baggage: gepaeckInfo(i.baggage)};
+			bookingUrl: sicher(i.bookingUrl), baggage: gepaeckInfo(i.baggage), stand};
 	});
 }

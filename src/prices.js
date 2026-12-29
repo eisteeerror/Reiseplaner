@@ -43,8 +43,7 @@ export function streckenGedaechtnis(fromEva, toEva) {
 export function gedaechtnisStrecken() {
 	return Object.entries(memLoad()).map(([k, e]) => { const [fromEva, toEva] = k.split('>'); const pr = e.preise.filter(x => Date.now() - x.t < MEM_AGE_MS).map(x => x.p); return pr.length ? {fromEva, toEva, ab: Math.min(...pr), typisch: median(pr), n: pr.length} : null; }).filter(Boolean);
 }
-const MAX_AGE_MS = 3 * 24 * 3600e3;   // Preise ändern sich: nach 3 Tagen verwerfen
-const HAND_AGE_MS = 14 * 24 * 3600e3; // von Hand eingetragene Preise länger behalten
+const MAX_AGE_MS = 3 * 24 * 3600e3;   // Preise ändern sich: nach 3 Tagen zählen sie nicht mehr (auch von Hand eingetragene), das Gedächtnis je Strecke behält sie für die Schätzung
 const MATCH_MS = 3 * 60e3;            // Abfahrt muss auf 3 Minuten passen
 let items = null;
 
@@ -57,10 +56,8 @@ function save() {
 	mkdirSync(inRoot('.cache'), {recursive: true});
 	writeFileSync(FILE, JSON.stringify({items}));
 }
-function prune() {
-	const now = Date.now();
-	items = load().filter(x => now - Date.parse(x.capturedAt) < (x.quelle === 'hand' ? HAND_AGE_MS : MAX_AGE_MS) && Date.parse(x.arr) > now - 3600e3);
-}
+const jungGenug = (x) => Date.now() - Date.parse(x.capturedAt) < MAX_AGE_MS;
+function prune() { items = load().filter(x => jungGenug(x) && Date.parse(x.arr) > Date.now() - 3600e3); }
 
 const EVA = /^\d{6,9}$/;
 const isTime = (s) => typeof s === 'string' && !Number.isNaN(Date.parse(s));
@@ -145,7 +142,7 @@ export function passtZurFahrt(x, {dep, arr, trains} = {}) {
 /** Gesehener Preis für Einstieg B -> Ausstieg A mit dieser Abfahrt: {preis, ab, andereBahncard}.
  *  opts.arr und opts.trains (Ankunft am Ausstieg, Zugnamen) machen den Abgleich genauer. */
 export function seenPrice(fromEva, toEva, depIso, opts = {}) {
-	return preisWahl(load().filter(x => x.fromEva === String(fromEva) && x.toEva === String(toEva) && passtZurFahrt(x, {dep: depIso, arr: opts.arr, trains: opts.trains})), opts);
+	return preisWahl(load().filter(x => jungGenug(x) && x.fromEva === String(fromEva) && x.toEva === String(toEva) && passtZurFahrt(x, {dep: depIso, arr: opts.arr, trains: opts.trains})), opts);
 }
 
 /** Von Hand eingetragene Preise einer Abfahrt löschen. */
@@ -161,7 +158,7 @@ export function handPreisLoeschen(fromEva, toEva, depIso) {
 /** Für die Oberfläche: alles seit einem Zeitpunkt. */
 export function pricesSince(sinceIso) {
 	const s = sinceIso ? Date.parse(sinceIso) : 0;
-	return load().filter(x => Date.parse(x.capturedAt) > s);
+	return load().filter(x => jungGenug(x) && Date.parse(x.capturedAt) > s);
 }
 
-export const _reset = () => { items = []; mem = {}; };
+export const _reset = (liste = []) => { items = liste; mem = {}; }; // für Tests

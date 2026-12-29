@@ -6,7 +6,7 @@ import {log, pruefeAbbruch} from '../util.js';
 import {inRoot} from '../paths.js';
 import {ortszeitZuDatum, zeitzone} from '../airports.js';
 
-// Jede SerpApi-Suche kostet Kontingent: Ergebnisse 12 h zwischenspeichern und Suchen pro Monat zählen.
+// Jede SerpApi-Suche kostet Kontingent: Ergebnisse 12 h zwischenspeichern und Suchen pro Monat zählen. Die Oberfläche nennt die Uhrzeit des Preises.
 const CACHE_DIR = inRoot('.cache', 'flights');
 const USAGE_FILE = inRoot('.cache', 'serpapi-usage.json');
 const TTL_MS = 12 * 3600e3;
@@ -72,12 +72,12 @@ export const AIRPORTS = {
 
 export const flightsEnabled = () => !!process.env.SERPAPI_KEY;
 
-/** Eine SerpApi-Abfrage mit Cache und Monatszähler. */
+/** Eine SerpApi-Abfrage mit Cache und Monatszähler: {data, stand} (stand = wann Google diese Preise genannt hat). */
 async function serp(paramsObj) {
 	const params = new URLSearchParams({currency: 'EUR', hl: 'de', gl: 'de', adults: '1', ...paramsObj, api_key: process.env.SERPAPI_KEY});
 	const {api_key, ...ohneKey} = Object.fromEntries(params);
 	const file = `${CACHE_DIR}/${createHash('sha1').update(JSON.stringify(ohneKey)).digest('hex')}.json`;
-	try { const c = JSON.parse(readFileSync(file, 'utf8')); if (Date.now() - c.t < TTL_MS) return c.data; } catch {}
+	try { const c = JSON.parse(readFileSync(file, 'utf8')); if (Date.now() - c.t < TTL_MS) return {data: c.data, stand: new Date(c.t).toISOString()}; } catch {}
 	if (serpUsage().count >= monthlyLimit) throw new Error(`Monatslimit für Google-Flights-Suchen erreicht (${monthlyLimit}, Einstellung maxFlightSearchesPerMonth)`);
 	log('FLIGHTS', JSON.stringify(ohneKey));
 	pruefeAbbruch();
@@ -87,8 +87,9 @@ async function serp(paramsObj) {
 	const data = await res.json();
 	if (data.error) throw new Error(`SerpApi: ${data.error}`);
 	mkdirSync(CACHE_DIR, {recursive: true});
-	writeFileSync(file, JSON.stringify({t: Date.now(), data}));
-	return data;
+	const t = Date.now();
+	writeFileSync(file, JSON.stringify({t, data}));
+	return {data, stand: new Date(t).toISOString()};
 }
 
 // Google liefert Ortszeiten ("2027-02-13 10:30") des jeweiligen Flughafens
@@ -116,17 +117,19 @@ const gepaeckText = (gepaeck) => `${handgepaeck(gepaeck) ? 'Handgepäck-Trolley 
 const leute = (n, gepaeck) => ({adults: String(n), bags: handgepaeck(gepaeck) ? String(n) : '0'});
 
 export async function searchFlights(fromIatas, toIatas, day, {gepaeck = 'klein', personen = 1} = {}) {
-	const data = await serp({engine: 'google_flights', type: '2', departure_id: fromIatas.join(','), arrival_id: toIatas.join(','), outbound_date: day, ...leute(personen, gepaeck)});
-	return liste(data).map(f => ({price: f.price / personen, ...sektor(f), baggage: gepaeckText(gepaeck), source: 'Google Flights'}));
+	const {data, stand} = await serp({engine: 'google_flights', type: '2', departure_id: fromIatas.join(','), arrival_id: toIatas.join(','), outbound_date: day, ...leute(personen, gepaeck)});
+	return liste(data).map(f => ({price: f.price / personen, ...sektor(f), baggage: gepaeckText(gepaeck), source: 'Google Flights', stand}));
 }
 
 /** Hin und zurück an festen Tagen. Kostet 2 Suchen: Hinflüge (mit Gesamtpreis), dann Rückflüge zum günstigsten Hinflug. */
 export async function searchRoundTrip(fromIatas, toIatas, day, backDay, {gepaeck = 'klein', personen = 1} = {}) {
 	const basis = {engine: 'google_flights', type: '1', departure_id: fromIatas.join(','), arrival_id: toIatas.join(','), outbound_date: day, return_date: backDay, ...leute(personen, gepaeck)};
-	const hin = liste(await serp(basis)).sort((a, b) => a.price - b.price);
+	const erste = await serp(basis);
+	const hin = liste(erste.data).sort((a, b) => a.price - b.price);
 	const best = hin.find(f => f.departure_token);
 	if (!best) return [];
-	const rueck = liste(await serp({...basis, departure_token: best.departure_token})).sort((a, b) => a.price - b.price)[0];
+	const zweite = await serp({...basis, departure_token: best.departure_token});
+	const rueck = liste(zweite.data).sort((a, b) => a.price - b.price)[0];
 	if (!rueck) return [];
-	return [{price: rueck.price / personen, hin: sektor(best), rueck: sektor(rueck), baggage: gepaeckText(gepaeck), source: 'Google Flights', bookingUrl: null}];
+	return [{price: rueck.price / personen, hin: sektor(best), rueck: sektor(rueck), baggage: gepaeckText(gepaeck), source: 'Google Flights', bookingUrl: null, stand: zweite.stand}];
 }

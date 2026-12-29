@@ -6,7 +6,7 @@ import {inRoot} from './paths.js';
 
 const DIR = inRoot('.cache');
 // Höchstalter je Unterordner (etwas länger als die Gültigkeit beim Lesen)
-const MAX_ALTER = {transitous: 26, flix: 4, kiwi: 8, flights: 14, db: 8, travelpayouts: 50, hotels: 50, ferien: 24 * 30};
+const MAX_ALTER = {transitous: 26, flix: 8, kiwi: 8, flights: 14, db: 8, travelpayouts: 50, hotels: 50, ferien: 24 * 30};
 const STANDARD_ALTER = 50;
 
 function dateien(dir = DIR) {
